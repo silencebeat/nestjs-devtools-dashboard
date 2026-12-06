@@ -15,7 +15,7 @@ const navigation = [
   { label: "Architecture Intelligence", href: "/architecture-intelligence", icon: Sparkles },
   { label: "Time Machine", href: "/architecture-history", icon: History },
   { label: "Architecture Report", href: "/architecture-report", icon: FileBarChart },
-  { label: "Runtime Health", href: "/health", icon: HeartPulse },
+  { label: "API Health & Performance", href: "/health", icon: HeartPulse },
   { label: "Impact Analysis", href: "/impact-analysis", icon: Workflow }
 ];
 
