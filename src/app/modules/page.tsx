@@ -8,10 +8,10 @@ type ModuleNode = ReturnType<typeof summarizeGraph>["modules"][number];
 
 function groupModules(modules: ModuleNode[]) {
   const groups = new Map<string, ModuleNode[]>();
-  for (const module of modules) {
-    const key = module.label.trim() || module.kind || "Unknown module";
+  for (const moduleItem of modules) {
+    const key = moduleItem.label.trim() || moduleItem.kind || "Unknown module";
     const instances = groups.get(key) ?? [];
-    instances.push(module);
+    instances.push(moduleItem);
     groups.set(key, instances);
   }
   return [...groups.entries()]
@@ -56,18 +56,18 @@ export default async function ModulesPage({ searchParams }: { searchParams: Prom
               <h3>{name}</h3>
               <p>{instances.length === 1 ? "1 runtime graph node" : `${instances.length} runtime graph nodes`}</p>
               <div className="module-instance-list">
-                {instances.map((module, index) => {
-                  const source = module.metadata.filePath ?? module.metadata.source;
+                {instances.map((moduleItem, index) => {
+                  const source = moduleItem.metadata.filePath ?? moduleItem.metadata.source;
                   const details = [
                     source ? String(source) : null,
-                    module.metadata.dynamic === true ? "Dynamic" : null,
-                    module.metadata.global === true ? "Global" : null,
+                    moduleItem.metadata.dynamic === true ? "Dynamic" : null,
+                    moduleItem.metadata.global === true ? "Global" : null,
                   ].filter(Boolean).join(" · ");
                   return (
-                    <Link className="module-instance-link" href={`/graph?node=${encodeURIComponent(module.id)}`} key={module.id}>
+                    <Link className="module-instance-link" href={`/graph?node=${encodeURIComponent(moduleItem.id)}`} key={moduleItem.id}>
                       <span className="module-instance-copy">
                         <strong>Instance {index + 1}</strong>
-                        <small>{details || module.id}</small>
+                        <small>{details || moduleItem.id}</small>
                       </span>
                       <span className="module-instance-action">View graph →</span>
                     </Link>
