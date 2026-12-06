@@ -11,7 +11,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   let error = "";
   try { snapshot = await fetchDevtoolsSnapshot(target); } catch (cause) { error = cause instanceof Error ? cause.message : "Unable to connect"; }
   const summary = snapshot ? summarizeGraph(snapshot.graph) : null;
-  const modules = summary?.modules ?? [];
   return <>
     <Topbar title="Overview" />
     <section className="page-content">
