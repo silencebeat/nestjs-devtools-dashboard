@@ -91,5 +91,6 @@ export function analyzeArchitecture(graph: NormalizedGraph): AuditFinding[] {
     });
   }
 
-  return findings.sort((a,b) => ({critical:0,warning:1,info:2}[a.severity] - ({critical:0,warning:1,info:2}[b.severity]) || a.title.localeCompare(b.title));
+  const severityOrder: Record<AuditSeverity, number> = { critical: 0, warning: 1, info: 2 };
+  return findings.sort((a, b) => severityOrder[a.severity] - severityOrder[b.severity] || a.title.localeCompare(b.title));
 }
