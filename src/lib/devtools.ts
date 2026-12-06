@@ -158,6 +158,58 @@ export function getDevtoolsTargets() {
   return parseTargets().map(({ id, name, url }) => ({ id, name, url }));
 }
 
+export async function checkApplicationHealth(targetId?: string) {
+  const targets = parseTargets();
+  const selectedTargetId = targetId ?? (await cookies()).get("devtools-target")?.value;
+  const target = targets.find((item) => item.id === (selectedTargetId || targets[0]?.id));
+  const checkedAt = new Date().toISOString();
+  if (!target) throw new Error("No Devtools target configured.");
+  if (!target.apiBaseUrl) {
+    return { status: "unconfigured" as const, target: { id: target.id, name: target.name }, latencyMs: null, statusCode: null, checkedAt, error: "Set apiBaseUrl (or DEVTOOLS_API_BASE_URL) to enable application health checks." };
+  }
+
+  const endpoint = new URL(target.healthCheckPath || "/health", target.apiBaseUrl.endsWith("/") ? target.apiBaseUrl : `${target.apiBaseUrl}/`);
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (target.swaggerUsername && target.swaggerPassword) {
+    headers.Authorization = `Basic ${Buffer.from(`${target.swaggerUsername}:${target.swaggerPassword}`).toString("base64")}`;
+  } else if (target.apiKey) {
+    headers.Authorization = `Bearer ${target.apiKey}`;
+  }
+
+  const startedAt = performance.now();
+  try {
+    const response = await fetch(endpoint, {
+      method: "GET",
+      headers,
+      cache: "no-store",
+      redirect: "manual",
+      signal: AbortSignal.timeout(5000)
+    });
+    const latencyMs = Math.round((performance.now() - startedAt) * 100) / 100;
+    if (response.status >= 300 && response.status < 400) {
+      return { status: "down" as const, target: { id: target.id, name: target.name }, latencyMs, statusCode: response.status, checkedAt, error: "Health endpoint redirected; redirects are disabled." };
+    }
+    return {
+      status: response.ok ? "up" as const : "down" as const,
+      target: { id: target.id, name: target.name },
+      latencyMs,
+      statusCode: response.status,
+      checkedAt,
+      error: response.ok ? undefined : `Health endpoint returned HTTP ${response.status}.`
+    };
+  } catch (error) {
+    const latencyMs = Math.round((performance.now() - startedAt) * 100) / 100;
+    return {
+      status: "down" as const,
+      target: { id: target.id, name: target.name },
+      latencyMs,
+      statusCode: null,
+      checkedAt,
+      error: error instanceof Error ? error.message : "Health endpoint request failed."
+    };
+  }
+}
+
 export async function fetchDevtoolsSnapshot(targetId?: string) {
   const targets = parseTargets();
   const selectedTargetId = targetId ?? (await cookies()).get("devtools-target")?.value;
