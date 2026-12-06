@@ -105,3 +105,52 @@ html,body{background:var(--bg);color:var(--text)}
 .graph-canvas .react-flow__background pattern circle{fill:#3a4b66}
 .connection-status{box-shadow:0 5px 20px #0006}
 @media(prefers-reduced-motion:no-preference){.nav-link,.module-card-link .module-card,.icon-button{transition:background .15s ease,border-color .15s ease,color .15s ease}}
+
+
+/* Routes Explorer */
+.routes-page{padding-top:26px}
+.routes-actions{display:flex;align-items:center;gap:8px}
+.route-refresh{width:32px;height:32px;border:1px solid #2a3952;border-radius:7px;background:#152137;color:#aab8cc;display:grid;place-items:center;cursor:pointer}
+.route-refresh:disabled{opacity:.5;cursor:wait}
+.routes-toolbar{display:flex;gap:9px;margin-bottom:18px}
+.routes-search{height:38px;display:flex;align-items:center;gap:9px;flex:1;min-width:180px;padding:0 11px;border:1px solid #2a3952;border-radius:7px;background:#111a2b;color:#8394ad}
+.routes-search input{width:100%;border:0;outline:0;background:transparent;color:#e1e9f6;font-size:11px}
+.routes-search input::placeholder{color:#73839a}
+.routes-toolbar select{height:38px;min-width:130px;padding:0 10px;border:1px solid #2a3952;border-radius:7px;background:#152137;color:#d5e0ef;font-size:11px;outline:0}
+.route-group{margin-bottom:20px;border:1px solid #26344b;border-radius:9px;background:#111a2b;overflow:hidden}
+.route-group-title{height:39px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;background:#152137;border-bottom:1px solid #26344b}
+.route-group-title strong{font:600 10px "DM Mono",monospace;color:#aebcce}
+.route-group-title span{font-size:10px;color:#8292a9}
+.route-item{border-bottom:1px solid #243149}
+.route-item:last-child{border-bottom:0}
+.route-summary{width:100%;min-height:49px;padding:8px 13px;display:flex;align-items:center;gap:12px;text-align:left;border:0;background:transparent;color:#dce6f5;cursor:pointer}
+.route-summary:hover,.route-item.expanded .route-summary{background:#17243a}
+.route-method{width:58px;flex:none;text-align:center;border-radius:5px;padding:5px 4px;font:600 9px "DM Mono",monospace;letter-spacing:.3px;background:#25334a;color:#b6c4d8}
+.route-method.get{background:#153b35;color:#62d6ae}
+.route-method.post{background:#3b321b;color:#e8c36e}
+.route-method.put{background:#1d3552;color:#83b9f3}
+.route-method.patch{background:#302a4d;color:#b5a0f5}
+.route-method.delete{background:#48272e;color:#f19aa5}
+.route-method.options,.route-method.head,.route-method.trace{background:#283247;color:#aebbd0}
+.route-summary>code{font:500 11px "DM Mono",monospace;color:#e2eafa;white-space:nowrap}
+.route-description{font-size:10px;color:#899bb2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.route-deprecated{font-size:9px;color:#e7b66a;border:1px solid #594526;border-radius:4px;padding:3px 5px}
+.route-auth{display:flex;color:#6fbfa3}
+.route-chevron{color:#71839b;transition:transform .15s}
+.route-item.expanded .route-chevron{transform:rotate(180deg)}
+.route-details{padding:14px 16px 17px 83px;background:#0e1727;border-top:1px solid #26344b}
+.route-details>p{font-size:10px;color:#9aabc0;margin:0 0 13px;line-height:1.6}
+.route-detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.route-detail-grid>div{display:grid;gap:5px;min-width:0}
+.route-details label{font:500 9px "DM Mono",monospace;letter-spacing:.5px;color:#7588a2;text-transform:uppercase}
+.route-detail-grid code,.route-detail-grid span{font-size:10px;color:#c1cde0;overflow-wrap:anywhere}
+.route-detail-section{margin-top:15px;display:grid;gap:8px}
+.route-parameter-list{display:grid;gap:6px}
+.route-parameter-list>div{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:10px;color:#aab8cc}
+.route-parameter-list code,.route-responses code{font:10px "DM Mono",monospace;color:#c5d3e8;background:#1a2940;padding:4px 6px;border-radius:4px}
+.route-parameter-list small{color:#8496ae}
+.route-parameter-list p{width:100%;margin:0 0 2px;color:#8293aa;font-size:10px}
+.route-responses{display:flex;gap:7px;flex-wrap:wrap}
+.route-responses>span{display:flex;align-items:center;gap:6px;font-size:9px;color:#91a3b9;border:1px solid #293a53;border-radius:5px;padding:4px 6px}
+.routes-footnote{padding:4px 2px;color:#74869f;font:9px "DM Mono",monospace}
+@media(max-width:760px){.routes-toolbar{flex-wrap:wrap}.routes-search{flex-basis:100%}.routes-toolbar select{flex:1;min-width:0}.route-summary{gap:7px;padding:8px}.route-method{width:49px;font-size:8px}.route-summary>code{font-size:9px}.route-description{display:none}.route-details{padding:12px}.route-detail-grid{grid-template-columns:1fr}.route-auth{margin-left:auto}}
