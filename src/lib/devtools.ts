@@ -118,6 +118,11 @@ function parseTargets(): DevtoolsTarget[] {
   const url = process.env.DEVTOOLS_TARGET_URL;
   if (!url) return [];
   validateTargetUrl(url);
+  if (process.env.DEVTOOLS_API_BASE_URL) validateTargetUrl(process.env.DEVTOOLS_API_BASE_URL);
+  const healthCheckPath = process.env.DEVTOOLS_HEALTH_CHECK_PATH || "/health";
+  if (!healthCheckPath.startsWith("/") || healthCheckPath.startsWith("//") || healthCheckPath.includes("?") || healthCheckPath.includes("#")) {
+    throw new Error("DEVTOOLS_HEALTH_CHECK_PATH must be a local path without query parameters or fragments.");
+  }
   if (process.env.DEVTOOLS_OPENAPI_URL) validateOpenApiUrl(process.env.DEVTOOLS_OPENAPI_URL);
   if (Boolean(process.env.DEVTOOLS_SWAGGER_USERNAME) !== Boolean(process.env.DEVTOOLS_SWAGGER_PASSWORD)) {
     throw new Error("Both DEVTOOLS_SWAGGER_USERNAME and DEVTOOLS_SWAGGER_PASSWORD must be configured.");
