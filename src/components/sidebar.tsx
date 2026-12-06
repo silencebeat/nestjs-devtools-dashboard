@@ -1,0 +1,40 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Activity, Boxes, CircleHelp, GitBranch, LayoutDashboard, Network, Settings2 } from "lucide-react";
+
+const navigation = [
+  { label: "Overview", href: "/", icon: LayoutDashboard },
+  { label: "Module Explorer", href: "/modules", icon: Boxes },
+  { label: "Dependency Graph", href: "/graph", icon: Network },
+  { label: "Providers", href: "/providers", icon: GitBranch }
+];
+
+export function Sidebar() {
+  const pathname = usePathname();
+
+  return (
+    <aside className="sidebar">
+      <Link href="/" className="brand">
+        <span className="brand-mark"><Activity size={19} /></span>
+        <span><strong>NestLens</strong><small>DEVTOOLS COMMUNITY</small></span>
+      </Link>
+      <div className="workspace-label">WORKSPACE</div>
+      <div className="project-switcher"><span className="project-avatar">G</span><span><strong>GigFlex Backend</strong><small>NestJS · Local snapshot</small></span><span className="chevron">⌄</span></div>
+      <div className="nav-label">DEVELOPMENT</div>
+      <nav className="nav-list">
+        {navigation.map(({ label, href, icon: Icon }) => {
+          const active = pathname === href || (href !== "/" && pathname.startsWith(href));
+          return <Link key={href} href={href} className={`nav-link ${active ? "active" : ""}`}><Icon size={17} /><span>{label}</span></Link>;
+        })}
+      </nav>
+      <div className="sidebar-bottom">
+        <div className="connection-card"><span className="status-dot" /><span><strong>Demo data</strong><small>Collector not connected</small></span></div>
+        <Link href="/settings" className="nav-link"><Settings2 size={17} />Settings</Link>
+        <a className="nav-link muted-link" href="https://docs.nestjs.com/devtools/overview" target="_blank" rel="noreferrer"><CircleHelp size={17} />Documentation</a>
+      </div>
+      <div className="sidebar-version">NestLens <span>v0.1.0</span></div>
+    </aside>
+  );
+}
