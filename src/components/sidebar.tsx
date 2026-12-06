@@ -20,7 +20,7 @@ const navigation = [
 
 export function Sidebar() {
   const pathname = usePathname();
-  const monitoringActive = pathname.startsWith("/health");
+  const monitoringActive = pathname.startsWith("/health") || pathname.startsWith("/performance");
   return (
     <aside className="sidebar">
       <Link href="/" className="brand"><span className="brand-mark"><Activity size={19} /></span><span><strong>NestLens</strong><small>DEVTOOLS COMMUNITY</small></span></Link>
@@ -35,8 +35,8 @@ export function Sidebar() {
         <details className="nav-submenu" open={monitoringActive}>
           <summary className={`nav-link nav-submenu-trigger ${monitoringActive ? "active" : ""}`}><HeartPulse size={17}/><span>API Monitoring</span></summary>
           <div className="nav-submenu-items">
-            <Link href="/health#health" className={`nav-link nav-sublink ${monitoringActive && !pathname.includes("#performance") ? "active" : ""}`}><HeartPulse size={15}/><span>API Health</span></Link>
-            <Link href="/health#performance" className="nav-link nav-sublink"><Gauge size={15}/><span>Performance</span></Link>
+            <Link href="/health" className={`nav-link nav-sublink ${pathname.startsWith("/health") ? "active" : ""}`}><HeartPulse size={15}/><span>API Health</span></Link>
+            <Link href="/performance" className={`nav-link nav-sublink ${pathname.startsWith("/performance") ? "active" : ""}`}><Gauge size={15}/><span>Performance</span></Link>
           </div>
         </details>
       </nav>
