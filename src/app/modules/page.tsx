@@ -1,4 +1,4 @@
-import { Boxes, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { Topbar } from "@/components/topbar";
 import { modules } from "@/lib/mock-data";
 
