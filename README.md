@@ -9,6 +9,7 @@ A self-hostable, read-only dashboard for exploring NestJS runtime architecture a
 - Interactive Dependency Graph (React Flow)
 - Provider Explorer
 - Routes Explorer powered by a NestJS Swagger / OpenAPI JSON document
+- Architecture Audit for circular dependencies, isolated providers, and highly connected modules
 - Search and filter routes by path, method, and tag
 - Inspect operation summaries, parameters, auth schemes, request content types, and response descriptions
 - Multiple configurable NestJS targets
@@ -72,4 +73,4 @@ Routes Explorer reads only the generated OpenAPI document. It does not invoke co
 
 ## Limitations
 
-This MVP is read-only. It does not provide API request execution, runtime metrics, distributed tracing, architecture audits, snapshot history, user management, or persistent storage.
+This MVP is read-only. It does not provide API request execution, runtime metrics, distributed tracing, snapshot history, user management, or persistent storage.
