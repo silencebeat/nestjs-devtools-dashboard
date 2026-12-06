@@ -337,8 +337,24 @@ export async function fetchDevtoolsRoutes(targetId?: string) {
     }
   }
   routes.sort((a, b) => a.path.localeCompare(b.path) || a.method.localeCompare(b.method));
+
+  // Never let an OpenAPI document redirect browser execution to an arbitrary host.
+  // Its server URL must resolve to the configured target's origin.
+  const configuredUrl = new URL(target.url);
+  const serverEntries = Array.isArray(root.servers) ? root.servers : [];
+  const serverUrl = serverEntries.length > 0 ? openApiRecord(serverEntries[0]).url : undefined;
+  let executionBaseUrl = target.url;
+  if (typeof serverUrl === "string" && serverUrl.trim()) {
+    const resolvedServer = new URL(serverUrl, target.url.endsWith("/") ? target.url : `${target.url}/`);
+    if (resolvedServer.origin !== configuredUrl.origin) {
+      throw new Error("The OpenAPI server URL points to a different origin than the configured target. Configure the correct target URL before executing requests.");
+    }
+    executionBaseUrl = resolvedServer.toString().replace(/\/$/, "");
+  }
+
   return {
     target: { id: target.id, name: target.name, url: target.url },
+    executionBaseUrl,
     title: String(openApiRecord(root.info).title ?? "API"),
     version: String(openApiRecord(root.info).version ?? ""),
     routes,
