@@ -6,15 +6,6 @@ import { aggregateMetrics, readMetricsBatches } from "@/lib/api-metrics";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function authorized(request: NextRequest) {
-  const expected = process.env.NESTLENS_METRICS_TOKEN;
-  const supplied = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "") ?? "";
-  if (!expected || !supplied) return false;
-  const a = Buffer.from(expected);
-  const b = Buffer.from(supplied);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
 export async function GET() {
   try {
     const selected = (await cookies()).get("devtools-target")?.value;
