@@ -10,7 +10,7 @@ A self-hostable, read-only dashboard for exploring NestJS runtime architecture a
 - Provider Explorer
 - Routes Explorer powered by a NestJS Swagger / OpenAPI JSON document
 - Architecture Audit for circular dependencies, isolated providers, and highly connected modules
-- Runtime Health for Devtools snapshot connectivity, response time, and graph size
+- API Health & Performance with request volume, 5xx error rate, throughput, latency percentiles, and per-endpoint performance
 - Architecture Impact Analysis for incoming and outgoing graph reachability from a selected node
 - Architecture Intelligence overview with a transparent heuristic score and structural hotspots
 - Architecture Time Machine with persistent snapshots and structural diffs between captures
@@ -66,7 +66,7 @@ The sidebar project selector stores the selected target in an HTTP-only, SameSit
 
 ## Architecture Time Machine
 
-Architecture history uses Upstash Redis REST storage. Configure `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in the dashboard server environment (for example, Vercel Project Settings → Environment Variables). The dashboard captures a snapshot only when **Capture snapshot** is clicked; it does not automatically poll or write snapshots. The latest 50 snapshots are retained per target. The comparison matches nodes by graph node ID and relationships by source/target IDs. Renamed or regenerated IDs can therefore appear as a removal plus an addition. History is optional; without the two Upstash variables, the Time Machine page reports that storage is not configured. The history API is protected by the same dashboard authentication as the other pages.
+Architecture history uses Upstash Redis REST storage. Configure `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in the dashboard server environment (for example, Vercel Project Settings → Environment Variables). The dashboard captures a snapshot only when **Capture snapshot** is clicked; it does not automatically poll or write snapshots. The latest 50 snapshots are retained per target. API telemetry also uses this Upstash database and retains the latest 1,000 metric batches per target. The comparison matches nodes by graph node ID and relationships by source/target IDs. Renamed or regenerated IDs can therefore appear as a removal plus an addition. History is optional; without the two Upstash variables, the Time Machine page reports that storage is not configured. The history API is protected by the same dashboard authentication as the other pages.
 
 ## Architecture Report
 
@@ -87,3 +87,44 @@ Routes Explorer reads only the generated OpenAPI document. It does not invoke co
 ## Limitations
 
 This MVP is read-only. It does not provide API request execution, CPU/memory metrics, distributed tracing, automatic health polling, user management, or persistent storage for other dashboard data. Architecture Time Machine is the exception: it stores explicitly captured graph snapshots in configured Upstash Redis. Runtime Health currently checks only the Devtools snapshot endpoint; it is not an application business-health probe. Impact Analysis follows the edge direction serialized in the graph and should be treated as a structural exploration aid, not proof of runtime execution or business impact.
+
+
+## API Health & Performance
+
+The API Health page is fed by request instrumentation inside the NestJS application; it does not infer production traffic from Swagger or synthetic dashboard polling. Configure `NESTLENS_METRICS_TOKEN` in the dashboard environment and set the same secret in the NestJS application. The token-authenticated ingestion route is `POST /api/metrics/ingest`; it is excluded from dashboard Basic Auth because the agent authenticates with its own Bearer token. The read endpoint remains protected by dashboard Basic Auth.
+
+Configure the dashboard environment:
+
+```env
+NESTLENS_METRICS_TOKEN=use-a-long-random-secret
+UPSTASH_REDIS_REST_URL=https://...
+UPSTASH_REDIS_REST_TOKEN=...
+```
+
+Copy `integrations/nestjs/nestlens-metrics.middleware.ts` into your NestJS application (or adapt it to your shared integration package). Install `@nestjs/common` and `express` types as usual. Register the middleware in an application module:
+
+```ts
+import { MiddlewareConsumer, Module, NestModule } from "@nestjs/common";
+import { NestLensMetricsMiddleware } from "./nestlens-metrics.middleware";
+
+@Module({
+  providers: [NestLensMetricsMiddleware]
+})
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(NestLensMetricsMiddleware).forRoutes("*");
+  }
+}
+```
+
+Set these environment variables in the NestJS application:
+
+```env
+NESTLENS_METRICS_URL=https://YOUR-DASHBOARD-DOMAIN/api/metrics/ingest
+NESTLENS_METRICS_TOKEN=the-same-secret-as-the-dashboard
+NESTLENS_TARGET_ID=default
+```
+
+For multiple targets, set `NESTLENS_TARGET_ID` to the matching `id` in `DEVTOOLS_TARGETS`. The middleware batches every 10 seconds, captures normalized route + method, request count, HTTP 5xx count, total duration, and up to 200 latency samples per route per batch. It does not record request bodies, query strings, headers, user identifiers, or response payloads. Failed telemetry delivery is logged and dropped; application requests are never blocked waiting for the dashboard. The dashboard refreshes every 15 seconds and shows P50/P95/P99 from retained latency samples, weighted average latency, error rate, and window-average throughput.
+
+The MVP retains the latest 1,000 batches per target in Upstash. If Upstash is not configured, the dashboard can still load but ingestion returns HTTP 503. The integration example is framework middleware; review its route matching and excluded paths for your application before enabling it in production.
