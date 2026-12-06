@@ -333,3 +333,26 @@ html,body{background:var(--bg);color:var(--text)}
 .nav-submenu[open]>.nav-submenu-trigger{margin-bottom:3px}
 .nav-submenu-trigger.active{background:#1b2c4e;color:#a8baff}
 @media(max-width:760px){.nav-submenu{display:none}}
+
+
+/* Logs Explorer */
+.logs-summary{margin-bottom:18px}
+.logs-toolbar{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+.logs-search{display:flex;align-items:center;gap:8px;flex:1;min-width:0;height:38px;padding:0 11px;border:1px solid #34445e;border-radius:7px;background:#152137;color:#8292a9}
+.logs-search input{width:100%;border:0;outline:0;background:transparent;color:#e1e9f6;font-size:11px}
+.logs-toolbar select{height:38px;padding:0 10px;border:1px solid #34445e;border-radius:7px;background:#152137;color:#d5e0ef;font-size:10px}
+.logs-list{display:grid;gap:7px}
+.log-row{border:1px solid #293750;border-radius:8px;background:#111a2b;overflow:hidden}
+.log-row-button{width:100%;min-height:45px;display:flex;align-items:center;gap:11px;padding:9px 12px;border:0;background:transparent;color:#dce6f5;text-align:left;cursor:pointer}
+.log-row-button:hover{background:#17243a}
+.log-level{flex:none;min-width:65px;text-align:center;padding:4px 6px;border-radius:4px;font:600 8px "DM Mono",monospace}
+.log-level.error{background:#48272e;color:#f19aa5}.log-level.warning{background:#3b321b;color:#e8c36e}.log-level.info{background:#1d3552;color:#83b9f3}.log-level.debug{background:#283247;color:#aebbd0}
+.log-row time{flex:none;font:9px "DM Mono",monospace;color:#8292a9}
+.log-context{flex:none;max-width:125px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;color:#8299ff}
+.log-message{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
+.log-expand{color:#8292a9;font-size:16px}
+.log-detail{padding:13px 15px 15px 88px;border-top:1px solid #293750;background:#0e1727}
+.log-detail strong{display:block;margin-bottom:7px;color:#aebbd0;font:600 9px "DM Mono",monospace;text-transform:uppercase}
+.log-detail pre{max-height:320px;overflow:auto;margin:0 0 10px;padding:11px;border:1px solid #293a53;border-radius:6px;background:#0b1120;color:#cbd6e6;font:9px/1.6 "DM Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.log-detail button{border:1px solid #34445e;border-radius:5px;background:#18263c;color:#cbd6e6;padding:6px 9px;font-size:9px;cursor:pointer}
+@media(max-width:760px){.logs-toolbar{align-items:stretch;flex-direction:column}.log-row-button{gap:7px;flex-wrap:wrap}.log-row time{font-size:8px}.log-message{flex-basis:100%;order:5}.log-detail{padding:12px}}
