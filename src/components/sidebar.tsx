@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, Boxes, CircleHelp, GitBranch, LayoutDashboard, Network, Settings2, Route, ScanSearch, Workflow, Sparkles, History, FileBarChart, HeartPulse, Gauge } from "lucide-react";
+import { Activity, Boxes, CircleHelp, GitBranch, LayoutDashboard, Network, Settings2, Route, ScanSearch, Workflow, Sparkles, History, FileBarChart, HeartPulse, Gauge, ScrollText } from "lucide-react";
 import { TargetPicker } from "@/components/target-picker";
 
 const navigation = [
@@ -15,7 +15,8 @@ const navigation = [
   { label: "Architecture Intelligence", href: "/architecture-intelligence", icon: Sparkles },
   { label: "Time Machine", href: "/architecture-history", icon: History },
   { label: "Architecture Report", href: "/architecture-report", icon: FileBarChart },
-  { label: "Impact Analysis", href: "/impact-analysis", icon: Workflow }
+  { label: "Impact Analysis", href: "/impact-analysis", icon: Workflow },
+  { label: "Logs Explorer", href: "/logs", icon: ScrollText }
 ];
 
 export function Sidebar() {
