@@ -11,7 +11,7 @@ type Health = { status:"up"|"down"|"unconfigured"; target?:{id:string;name:strin
 const number = (value:number, digits=0) => Number.isFinite(value) ? value.toLocaleString(undefined,{maximumFractionDigits:digits}) : "—";
 const duration = (value:number) => `${number(value,1)} ms`;
 
-export function ApiPerformance() {
+export function ApiPerformance({ view = "health" }: { view?: "health" | "performance" }) {
   const [data,setData]=useState<Payload|null>(null);
   const [error,setError]=useState("");
   const [loading,setLoading]=useState(true);
@@ -44,16 +44,18 @@ export function ApiPerformance() {
   },[]);
 
   useEffect(()=>{
+    if (view !== "performance") return;
     void load();
     const metricsTimer=setInterval(()=>void load(),15000);
     return ()=>clearInterval(metricsTimer);
-  },[load]);
+  },[load,view]);
 
   useEffect(()=>{
+    if (view !== "health") return;
     void checkHealth();
     const healthTimer=setInterval(()=>void checkHealth(),60000);
     return ()=>clearInterval(healthTimer);
-  },[checkHealth]);
+  },[checkHealth,view]);
 
   const summary=data?.summary;
   const endpoints=summary?.endpoints ?? [];
@@ -61,10 +63,11 @@ export function ApiPerformance() {
   const isUp=health?.status==="up";
   return <section className="page-content health-page">
     <div className="welcome-row">
-      <div><h2>API Health &amp; Performance</h2><p>Active application health probes combined with real request telemetry from your NestJS application.</p></div>
-      <div className="routes-actions"><span className="count-pill">{loading?"Loading…":"Metrics · 15s refresh"}</span><button className="route-refresh" onClick={()=>{void load();void checkHealth();}} disabled={loading||checking} aria-label="Refresh metrics and health"><RefreshCw size={14}/></button></div>
+      <div><h2>{view === "health" ? "API Health" : "Performance"}</h2><p>{view === "health" ? "Active health probes for your NestJS application." : "Request volume, errors, throughput, and latency across API endpoints."}</p></div>
+      <div className="routes-actions"><span className="count-pill">{view === "health" ? "Health probe · 60s" : loading ? "Loading…" : "Metrics · 15s refresh"}</span><button className="route-refresh" onClick={()=>view === "health" ? void checkHealth() : void load()} disabled={view === "health" ? checking : loading} aria-label="Refresh"><RefreshCw size={14}/></button></div>
     </div>
 
+    {view === "health" && <>
     <div id="health" className="health-hero">
       <div className="health-hero-icon">{isUp?<CheckCircle2 size={25}/>:<AlertTriangle size={25}/>}</div>
       <div><span className="health-overline">ACTIVE APPLICATION HEALTH CHECK</span><h2>{health?.status==="up"?"Application is UP":health?.status==="unconfigured"?"Health check not configured":checking&&!health?"Checking application…":"Application is DOWN"}</h2><p>{health?.target?.name ?? data?.target.name ?? "Selected target"}{health?.checkedAt?" · Checked "+new Date(health.checkedAt).toLocaleTimeString():""}</p></div>
@@ -86,6 +89,9 @@ export function ApiPerformance() {
       </article>):<div className="empty-hint api-empty"><Activity size={20}/><strong>Waiting for first health check</strong><p>The dashboard will probe the application endpoint automatically.</p></div>}
     </div>
 
+    </>}
+
+    {view === "performance" && <>
     <div id="performance" className="section-heading api-endpoint-heading"><div><h3>Request telemetry</h3><p>Passive metrics collected by the NestLens NestJS middleware</p></div><span className="count-pill">{number(summary?.batches ?? 0)} batches</span></div>
     {error && <div className="connection-error"><AlertTriangle size={18}/><div><strong>Metrics unavailable</strong><p>{error}</p><span>Configure Upstash storage and the NestLens metrics agent to collect application traffic.</span></div></div>}
     <div className="metric-grid api-metric-grid">
@@ -109,5 +115,6 @@ export function ApiPerformance() {
       </article>)}
     </div> : <div className="empty-hint api-empty"><TrendingUp size={20}/><strong>No API telemetry yet</strong><p>Install the NestLens middleware in your NestJS app and send its batches to this dashboard. Metrics appear after the first flush.</p></div>}
     <div className="health-note"><strong>Monitoring behavior</strong><p>Active health probes run every 60 seconds while this dashboard page is open. The recent-check list is held in browser memory and resets when the page is closed. For continuous monitoring while nobody has the dashboard open, run a separate scheduled worker. Request telemetry remains passive and is sent by the NestJS middleware every 10 seconds.</p></div>
+    </>}
   </section>;
 }
