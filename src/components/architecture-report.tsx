@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Download, FileJson, FileText, RefreshCw, ShieldCheck } from "lucide-react";
+import { FileJson, FileText, RefreshCw, ShieldCheck } from "lucide-react";
 
 type Report = {
   generatedAt: string;
