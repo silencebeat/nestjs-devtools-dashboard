@@ -33,3 +33,7 @@
 
 /* Focused dependency inspection */
 .graph-canvas{position:relative}.graph-hint{position:absolute;z-index:4;top:12px;left:50%;transform:translateX(-50%);padding:7px 11px;border:1px solid #e5eaf1;border-radius:7px;background:#ffffffed;color:#7c899b;font-size:10px;box-shadow:0 2px 8px #24334c0a;white-space:nowrap}.graph-hint strong{color:#40516b}.graph-hint button{border:0;background:transparent;color:#4d68d7;font-size:10px;cursor:pointer;padding:0 0 0 5px}.graph-node.selected-node{border-color:#526fd0;box-shadow:0 0 0 3px #526fd01c,0 4px 14px #24334c14}.graph-handle{width:7px;height:7px;background:#6f86b7;border:1px solid #fff;opacity:0}.graph-node.selected-node .graph-handle{opacity:1}
+
+
+/* Module cards navigate to their focused dependency graph */
+.module-card-link{display:block;color:inherit;border-radius:9px;outline-offset:3px}.module-card-link .module-card{height:100%;transition:border-color .16s ease,box-shadow .16s ease,transform .16s ease}.module-card-link:hover .module-card,.module-card-link:focus-visible .module-card{border-color:#9aace5;box-shadow:0 5px 18px #304b7a12;transform:translateY(-2px)}.module-card-action{margin-top:13px;padding-top:10px;border-top:1px solid #eff1f5;color:#526bd1;font-size:10px;font-weight:600}
