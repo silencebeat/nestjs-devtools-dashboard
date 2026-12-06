@@ -21,7 +21,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open http://localhost:3000.
+Open http://localhost:3000.\n\nFor production, set `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD`. All dashboard pages and API routes are protected with HTTP Basic Auth. Production startup returns 503 when these credentials are missing.
 
 ## Configure one target
 
@@ -55,7 +55,7 @@ For a remote target:
 - Put the introspection server behind a reverse proxy, VPN, or private network.
 - Require authentication at that proxy. The NestJS Devtools integration does not provide API-key authentication for the snapshot endpoint itself.
 - If the proxy uses Bearer authentication, configure `apiKey` on that target.
-- Do not expose port 8000 directly to the public internet.
+- Do not expose port 8000 directly to the public internet.\n- Protect the dashboard itself with `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD`; never deploy it publicly without credentials.
 - The dashboard fetches snapshots server-side, so browser CORS is not required.
 
 The dashboard endpoint is configured by the operator in the server environment. It is not accepted from arbitrary browser input, reducing SSRF exposure. Remote HTTP URLs are rejected; plain HTTP is allowed only for loopback development targets.
