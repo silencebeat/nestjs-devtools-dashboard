@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { getDevtoolsTargets } from "@/lib/devtools";
 import { storeMetricsBatch, type MetricsBatch } from "@/lib/api-metrics";
 
 export const runtime = "nodejs";
@@ -24,6 +25,9 @@ export async function POST(request: NextRequest) {
         typeof body.capturedAt !== "string" || !Number.isFinite(Date.parse(body.capturedAt)) ||
         !Array.isArray(body.metrics) || body.metrics.length > 100) {
       return NextResponse.json({ error: "Invalid metrics payload" }, { status: 400 });
+    }
+    if (!getDevtoolsTargets().some((target) => target.id === body.targetId)) {
+      return NextResponse.json({ error: "Unknown targetId" }, { status: 404 });
     }
     const metrics = body.metrics.map((item) => {
       if (!item || typeof item.method !== "string" || !/^[A-Z]{3,10}$/.test(item.method) ||
