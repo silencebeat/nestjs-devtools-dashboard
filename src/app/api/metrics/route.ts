@@ -1,8 +1,7 @@
-import { timingSafeEqual } from "node:crypto";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { getDevtoolsTargets } from "@/lib/devtools";
-import { aggregateMetrics, readMetricsBatches, storeMetricsBatch, type MetricsBatch } from "@/lib/api-metrics";
+import { aggregateMetrics, readMetricsBatches } from "@/lib/api-metrics";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
