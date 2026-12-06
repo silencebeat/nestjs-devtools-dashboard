@@ -40,6 +40,7 @@ The Devtools graph endpoint and the application's HTTP/OpenAPI endpoint can be d
 DEVTOOLS_TARGET_NAME=GigFlex Local
 DEVTOOLS_TARGET_URL=http://127.0.0.1:8000
 DEVTOOLS_API_BASE_URL=http://127.0.0.1:8080
+DEVTOOLS_HEALTH_CHECK_PATH=/health
 DEVTOOLS_OPENAPI_URL=http://127.0.0.1:8080/api/docs-json
 ```
 
@@ -58,7 +59,7 @@ The graph collector sends `Origin: https://devtools.nestjs.com` because the offi
 Set `DEVTOOLS_TARGETS` as a JSON array in the dashboard server environment:
 
 ```env
-DEVTOOLS_TARGETS=[{"id":"gigflex-local","name":"GigFlex Local","url":"http://127.0.0.1:8000","openApiUrl":"http://127.0.0.1:8080/api/docs-json"},{"id":"gigflex-staging","name":"GigFlex Staging","url":"https://devtools-staging.example.com","openApiUrl":"https://api-staging.example.com/api/docs-json","apiKey":"YOUR_REVERSE_PROXY_BEARER_TOKEN"}]
+DEVTOOLS_TARGETS=[{"id":"gigflex-local","name":"GigFlex Local","url":"http://127.0.0.1:8000","apiBaseUrl":"http://127.0.0.1:8080","healthCheckPath":"/health","openApiUrl":"http://127.0.0.1:8080/api/docs-json"},{"id":"gigflex-staging","name":"GigFlex Staging","url":"https://devtools-staging.example.com","openApiUrl":"https://api-staging.example.com/api/docs-json","apiKey":"YOUR_REVERSE_PROXY_BEARER_TOKEN"}]
 ```
 
 For a Swagger endpoint protected with HTTP Basic Auth, add `swaggerUsername` and `swaggerPassword` to that target entry. These credentials stay server-side. The `apiKey` Bearer token is also sent to the OpenAPI endpoint when Basic Auth is not configured.
@@ -87,12 +88,12 @@ Routes Explorer reads the generated OpenAPI document and can execute selected AP
 
 ## Limitations
 
-This MVP is read-only. It does not provide API request execution, CPU/memory metrics, distributed tracing, automatic health polling, user management, or persistent storage for other dashboard data. Architecture Time Machine is the exception: it stores explicitly captured graph snapshots in configured Upstash Redis. Runtime Health currently checks only the Devtools snapshot endpoint; it is not an application business-health probe. Impact Analysis follows the edge direction serialized in the graph and should be treated as a structural exploration aid, not proof of runtime execution or business impact.
+The dashboard does not provide CPU/memory metrics, distributed tracing, user management, or persistent storage for all dashboard data. Active application health checks call the configured healthCheckPath (default /health) every 60 seconds while the API Health page is open. Recent-check history is kept in browser memory and resets when the page closes; continuous monitoring while the dashboard is closed requires a scheduled worker or external uptime monitor. The health endpoint must be implemented by the NestJS application and return a 2xx status when healthy. Impact Analysis follows the edge direction serialized in the graph and should be treated as a structural exploration aid, not proof of runtime execution or business impact.
 
 
 ## API Health & Performance
 
-The API Health page is fed by request instrumentation inside the NestJS application; it does not infer production traffic from Swagger or synthetic dashboard polling. Configure `NESTLENS_METRICS_TOKEN` in the dashboard environment and set the same secret in the NestJS application. The token-authenticated ingestion route is `POST /api/metrics/ingest`; it is excluded from dashboard Basic Auth because the agent authenticates with its own Bearer token. The read endpoint remains protected by dashboard Basic Auth.
+The API Health page combines active application health probes with request instrumentation inside the NestJS application. The active probe calls the configured API base URL and healthCheckPath (default /health) server-side every 60 seconds while the page is open. It does not infer production traffic from Swagger. Configure `NESTLENS_METRICS_TOKEN` in the dashboard environment and set the same secret in the NestJS application. The token-authenticated ingestion route is `POST /api/metrics/ingest`; it is excluded from dashboard Basic Auth because the agent authenticates with its own Bearer token. The read endpoint remains protected by dashboard Basic Auth.
 
 Configure the dashboard environment:
 
@@ -126,6 +127,6 @@ NESTLENS_METRICS_TOKEN=the-same-secret-as-the-dashboard
 NESTLENS_TARGET_ID=default
 ```
 
-For multiple targets, set `NESTLENS_TARGET_ID` to the matching `id` in `DEVTOOLS_TARGETS`. The middleware batches every 10 seconds, captures normalized route + method, request count, HTTP 5xx count, total duration, and up to 200 latency samples per route per batch. It does not record request bodies, query strings, headers, user identifiers, or response payloads. Failed telemetry delivery is logged and dropped; application requests are never blocked waiting for the dashboard. The dashboard refreshes every 15 seconds and shows P50/P95/P99 from retained latency samples, weighted average latency, error rate, and window-average throughput.
+For multiple targets, set `NESTLENS_TARGET_ID` to the matching `id` in `DEVTOOLS_TARGETS`. The middleware batches every 10 seconds, captures normalized route + method, request count, HTTP 5xx count, total duration, and up to 200 latency samples per route per batch. It does not record request bodies, query strings, headers, user identifiers, or response payloads. Failed telemetry delivery is logged and dropped; application requests are never blocked waiting for the dashboard. The dashboard refreshes passive metrics every 15 seconds and shows P50/P95/P99 from retained latency samples, weighted average latency, error rate, and window-average throughput. Health probes run every 60 seconds while the page is open. The health endpoint must be implemented by the application and return 2xx when healthy; configure DEVTOOLS_HEALTH_CHECK_PATH or per-target healthCheckPath if it is not /health. Health probe history is currently session-only, not persisted to Upstash.
 
 The MVP retains the latest 1,000 batches per target in Upstash. If Upstash is not configured, the dashboard can still load but ingestion returns HTTP 503. The integration example is framework middleware; review its route matching and excluded paths for your application before enabling it in production.
