@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, CircleHelp, GitBranch, LayoutDashboard, Network, Settings2 } from "lucide-react";
+import { Activity, Boxes, CircleHelp, GitBranch, LayoutDashboard, Network, Settings2 } from "lucide-react";
 import { TargetPicker } from "@/components/target-picker";
 
 const navigation = [
