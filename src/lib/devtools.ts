@@ -6,6 +6,8 @@ export type DevtoolsTarget = {
   name: string;
   url: string;
   apiKey?: string;
+  swaggerUsername?: string;
+  swaggerPassword?: string;
 };
 
 export type NormalizedNode = {
@@ -175,4 +177,112 @@ export function summarizeGraph(graph: NormalizedGraph) {
   const knownIds = new Set(graph.nodes.map((node) => node.id));
   const validEdges = graph.edges.filter((edge) => knownIds.has(edge.source) && knownIds.has(edge.target));
   return { modules: moduleNodes, providers: providerNodes, controllers: controllerNodes, edges: validEdges, nodeCount: graph.nodes.length };
+}
+
+
+export type NormalizedRoute = {
+  id: string;
+  path: string;
+  method: string;
+  summary: string;
+  description: string;
+  operationId: string;
+  tags: string[];
+  deprecated: boolean;
+  auth: string[];
+  parameters: { name: string; in: string; required: boolean; description: string; type: string }[];
+  requestBody: string[];
+  responses: { status: string; description: string }[];
+};
+
+function openApiRecord(value: unknown): Record<string, unknown> {
+  return asRecord(value);
+}
+
+export async function fetchDevtoolsRoutes(targetId?: string) {
+  const targets = parseTargets();
+  const selectedTargetId = targetId ?? (await cookies()).get("devtools-target")?.value;
+  const target = targets.find((item) => item.id === (selectedTargetId || targets[0]?.id));
+  if (!target) throw new Error("No Devtools target configured. Set DEVTOOLS_TARGET_URL or DEVTOOLS_TARGETS.");
+
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (target.swaggerUsername && target.swaggerPassword) {
+    headers.Authorization = `Basic ${Buffer.from(`${target.swaggerUsername}:${target.swaggerPassword}`).toString("base64")}`;
+  }
+  const response = await fetch(`${target.url}/api/docs-json`, {
+    method: "GET",
+    headers,
+    cache: "no-store",
+    redirect: "manual",
+    signal: AbortSignal.timeout(7000)
+  });
+  if (response.status >= 300 && response.status < 400) throw new Error("Swagger endpoint redirected the request; redirects are disabled for security.");
+  if (response.status === 401 || response.status === 403) throw new Error("Swagger JSON endpoint requires authentication. Configure swaggerUsername and swaggerPassword for this target.");
+  if (response.status === 404) throw new Error("Swagger JSON endpoint not found at /api/docs-json. Enable Swagger in the NestJS application.");
+  if (!response.ok) throw new Error(`Swagger endpoint returned HTTP ${response.status}`);
+
+  const maxBytes = 5_000_000;
+  const contentLength = Number(response.headers.get("content-length") || 0);
+  if (contentLength > maxBytes) throw new Error("Swagger document exceeds the 5 MB limit.");
+  const text = await response.text();
+  if (new TextEncoder().encode(text).byteLength > maxBytes) throw new Error("Swagger document exceeds the 5 MB limit.");
+  let document: unknown;
+  try { document = JSON.parse(text); } catch { throw new Error("Swagger endpoint did not return valid JSON."); }
+
+  const root = openApiRecord(document);
+  const paths = openApiRecord(root.paths);
+  const methods = new Set(["get", "post", "put", "patch", "delete", "options", "head", "trace"]);
+  const routes: NormalizedRoute[] = [];
+  for (const [path, pathItemValue] of Object.entries(paths)) {
+    const pathItem = openApiRecord(pathItemValue);
+    const pathParameters = Array.isArray(pathItem.parameters) ? pathItem.parameters : [];
+    for (const [method, operationValue] of Object.entries(pathItem)) {
+      if (!methods.has(method.toLowerCase())) continue;
+      const operation = openApiRecord(operationValue);
+      const parameters = [...pathParameters, ...(Array.isArray(operation.parameters) ? operation.parameters : [])]
+        .map((parameterValue) => {
+          const parameter = openApiRecord(parameterValue);
+          const schema = openApiRecord(parameter.schema);
+          return {
+            name: String(parameter.name ?? "unknown"),
+            in: String(parameter.in ?? "query"),
+            required: Boolean(parameter.required),
+            description: String(parameter.description ?? ""),
+            type: String(schema.type ?? schema.format ?? "unknown")
+          };
+        });
+      const requestBody = openApiRecord(operation.requestBody);
+      const bodyContent = openApiRecord(requestBody.content);
+      const responsesObject = openApiRecord(operation.responses);
+      const responses = Object.entries(responsesObject).map(([status, value]) => ({
+        status,
+        description: String(openApiRecord(value).description ?? "")
+      }));
+      const security = Array.isArray(operation.security) ? operation.security : Array.isArray(root.security) ? root.security : [];
+      const auth = [...new Set(security.flatMap((item) => Object.keys(openApiRecord(item))))];
+      const tags = Array.isArray(operation.tags) ? operation.tags.map(String) : ["Untagged"];
+      routes.push({
+        id: `${method.toUpperCase()} ${path}`,
+        path,
+        method: method.toUpperCase(),
+        summary: String(operation.summary ?? operation.operationId ?? ""),
+        description: String(operation.description ?? ""),
+        operationId: String(operation.operationId ?? ""),
+        tags,
+        deprecated: Boolean(operation.deprecated),
+        auth,
+        parameters,
+        requestBody: Object.keys(bodyContent),
+        responses
+      });
+    }
+  }
+  routes.sort((a, b) => a.path.localeCompare(b.path) || a.method.localeCompare(b.method));
+  return {
+    target: { id: target.id, name: target.name, url: target.url },
+    title: String(openApiRecord(root.info).title ?? "API"),
+    version: String(openApiRecord(root.info).version ?? ""),
+    routes,
+    fetchedAt: new Date().toISOString()
+  };
 }
