@@ -43,6 +43,7 @@ function parseTargets(): DevtoolsTarget[] {
   const url = process.env.DEVTOOLS_TARGET_URL;
   if (!url) return [];
   validateTargetUrl(url);
+  if (process.env.DEVTOOLS_OPENAPI_URL) validateOpenApiUrl(process.env.DEVTOOLS_OPENAPI_URL);
   return [{
     id: "default",
     name: process.env.DEVTOOLS_TARGET_NAME || "NestJS application",
