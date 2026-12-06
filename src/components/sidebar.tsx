@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, Boxes, CircleHelp, GitBranch, LayoutDashboard, Network, Settings2 } from "lucide-react";
+import { Activity, CircleHelp, GitBranch, LayoutDashboard, Network, Settings2 } from "lucide-react";
+import { TargetPicker } from "@/components/target-picker";
 
 const navigation = [
   { label: "Overview", href: "/", icon: LayoutDashboard },
@@ -21,7 +22,7 @@ export function Sidebar() {
         <span><strong>NestLens</strong><small>DEVTOOLS COMMUNITY</small></span>
       </Link>
       <div className="workspace-label">WORKSPACE</div>
-      <div className="project-switcher"><span className="project-avatar">G</span><span><strong>GigFlex Backend</strong><small>NestJS · Local snapshot</small></span><span className="chevron">⌄</span></div>
+      <TargetPicker />
       <div className="nav-label">DEVELOPMENT</div>
       <nav className="nav-list">
         {navigation.map(({ label, href, icon: Icon }) => {
