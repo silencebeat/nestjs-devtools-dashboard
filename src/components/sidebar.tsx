@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, Boxes, CircleHelp, GitBranch, LayoutDashboard, Network, Settings2 } from "lucide-react";
+import { Activity, Boxes, CircleHelp, GitBranch, LayoutDashboard, Network, Settings2, Route } from "lucide-react";
 import { TargetPicker } from "@/components/target-picker";
 
 const navigation = [
   { label: "Overview", href: "/", icon: LayoutDashboard },
   { label: "Module Explorer", href: "/modules", icon: Boxes },
   { label: "Dependency Graph", href: "/graph", icon: Network },
-  { label: "Providers", href: "/providers", icon: GitBranch }
+  { label: "Providers", href: "/providers", icon: GitBranch },
+  { label: "Routes Explorer", href: "/routes", icon: Route }
 ];
 
 export function Sidebar() {
