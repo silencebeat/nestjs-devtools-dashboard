@@ -1,0 +1,5 @@
+import { Topbar } from "@/components/topbar";
+
+export default function SettingsPage() {
+  return <><Topbar title="Settings" /><section className="page-content"><div className="welcome-row"><div><h2>Workspace settings</h2><p>Configure how this dashboard connects to your NestJS application.</p></div></div><article className="settings-card"><div><h3>Collector connection</h3><p>Connect a local NestJS Devtools integration endpoint. Keep this endpoint private and never expose it publicly.</p></div><label>Introspection endpoint<input type="url" value="http://localhost:8000" readOnly /></label><div className="settings-status"><span className="status-dot warning-dot" /> Not connected <span className="demo-label">CONNECTION SETUP NOT IMPLEMENTED</span></div></article><article className="settings-card"><div><h3>Data source</h3><p>This initial UI currently uses clearly marked sample data. No requests are sent to your backend yet.</p></div><div className="settings-status"><span className="status-dot" /> Demo mode</div></article></section></>;
+}
