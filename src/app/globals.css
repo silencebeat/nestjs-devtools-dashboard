@@ -154,3 +154,38 @@ html,body{background:var(--bg);color:var(--text)}
 .route-responses>span{display:flex;align-items:center;gap:6px;font-size:9px;color:#91a3b9;border:1px solid #293a53;border-radius:5px;padding:4px 6px}
 .routes-footnote{padding:4px 2px;color:#74869f;font:9px "DM Mono",monospace}
 @media(max-width:760px){.routes-toolbar{flex-wrap:wrap}.routes-search{flex-basis:100%}.routes-toolbar select{flex:1;min-width:0}.route-summary{gap:7px;padding:8px}.route-method{width:49px;font-size:8px}.route-summary>code{font-size:9px}.route-description{display:none}.route-details{padding:12px}.route-detail-grid{grid-template-columns:1fr}.route-auth{margin-left:auto}}
+
+
+/* Architecture Audit */
+.audit-page{padding-top:26px}
+.audit-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:4px 0 25px}
+.audit-summary article{display:grid;gap:8px;padding:16px;border:1px solid #26344b;border-radius:9px;background:#111a2b}
+.audit-summary article>span{font-size:10px;color:#8c9db4}
+.audit-summary article>strong{font:600 25px "DM Mono",monospace;color:#e2eafa}
+.audit-summary article>small{font-size:9px;color:#778aa3}
+.audit-summary .audit-critical{color:#f18c98}
+.audit-summary .audit-warning{color:#e8c36e}
+.audit-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}
+.audit-toolbar h3{margin:0 0 4px;font-size:14px;color:#dce6f5}
+.audit-toolbar p{margin:0;font-size:10px;color:#8496ae}
+.audit-toolbar select{height:34px;padding:0 10px;border:1px solid #2a3952;border-radius:7px;background:#152137;color:#d5e0ef;font-size:10px}
+.audit-findings{display:grid;gap:10px}
+.audit-finding{padding:15px 16px;border:1px solid #293750;border-radius:9px;background:#111a2b}
+.audit-finding-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.audit-finding-head>code{font:9px "DM Mono",monospace;color:#74869f}
+.audit-severity{display:inline-flex;align-items:center;gap:5px;padding:4px 7px;border-radius:5px;font:600 9px "DM Mono",monospace;text-transform:uppercase}
+.audit-severity.critical{background:#48272e;color:#f19aa5}
+.audit-severity.warning{background:#3b321b;color:#e8c36e}
+.audit-severity.info{background:#1d3552;color:#83b9f3}
+.audit-finding h4{margin:0 0 7px;font-size:12px;color:#dce6f5}
+.audit-finding>p{margin:0;color:#91a3b9;font-size:10px;line-height:1.65}
+.audit-recommendation{display:grid;gap:5px;margin-top:13px;padding:10px 11px;border:1px solid #293a53;border-radius:6px;background:#152137}
+.audit-recommendation strong{font:600 9px "DM Mono",monospace;color:#a9bbff;text-transform:uppercase}
+.audit-recommendation span{font-size:10px;line-height:1.6;color:#b6c4d8}
+.audit-node-list{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px}
+.audit-node-list a{padding:4px 7px;border:1px solid #34445e;border-radius:5px;color:#a8baff;font-size:9px;text-decoration:none}
+.audit-node-list a:hover{background:#263653}
+.audit-empty{display:grid;justify-items:center;gap:8px;padding:42px 18px;border:1px dashed #34445e;border-radius:9px;color:#6fc6a6;text-align:center}
+.audit-empty strong{font-size:12px;color:#dce6f5}
+.audit-empty span{max-width:380px;font-size:10px;line-height:1.5;color:#8b9db4}
+@media(max-width:760px){.audit-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.audit-toolbar{align-items:flex-start}.audit-toolbar select{max-width:125px}}
