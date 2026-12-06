@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDownRight, ArrowRight, Boxes, CircleAlert, GitBranch, Network, RefreshCw, ShieldCheck, Zap } from "lucide-react";
+import { ArrowDownRight, ArrowRight, CircleAlert, GitBranch, Network, ShieldCheck } from "lucide-react";
 import { Topbar } from "@/components/topbar";
 import { modules } from "@/lib/mock-data";
 
