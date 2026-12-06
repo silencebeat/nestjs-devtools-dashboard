@@ -28,17 +28,30 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Unknown targetId" }, { status: 404 });
     }
     const allowed = new Set(["DEBUG", "INFO", "WARNING", "ERROR", "FATAL"]);
-    const logs: AppLog[] = body.logs.map((entry: any) => {
-      if (!entry || typeof entry.timestamp !== "string" || !Number.isFinite(Date.parse(entry.timestamp)) ||
-          !allowed.has(entry.severity) || typeof entry.message !== "string" || entry.message.length > 8000 ||
-          (entry.context !== undefined && (typeof entry.context !== "string" || entry.context.length > 200)) ||
-          (entry.stack !== undefined && (typeof entry.stack !== "string" || entry.stack.length > 12000))) {
+    const logs: AppLog[] = body.logs.map((entry: unknown) => {
+      if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
         throw new Error("Invalid log entry");
       }
+
+      const candidate = entry as Record<string, unknown>;
+      const { timestamp, severity, message, context, stack } = candidate;
+
+      if (typeof timestamp !== "string" || !Number.isFinite(Date.parse(timestamp)) ||
+          typeof severity !== "string" || !allowed.has(severity) ||
+          typeof message !== "string" || message.length > 8000 ||
+          (context !== undefined && (typeof context !== "string" || context.length > 200)) ||
+          (stack !== undefined && (typeof stack !== "string" || stack.length > 12000))) {
+        throw new Error("Invalid log entry");
+      }
+
       return {
-        id: crypto.randomUUID(), targetId: body.targetId as string,
-        timestamp: entry.timestamp, severity: entry.severity, message: entry.message,
-        context: entry.context, stack: entry.stack
+        id: crypto.randomUUID(),
+        targetId: body.targetId as string,
+        timestamp,
+        severity: severity as AppLog["severity"],
+        message,
+        context: context as string | undefined,
+        stack: stack as string | undefined,
       };
     });
     await storeLogs(body.targetId, logs);
