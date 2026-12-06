@@ -19,6 +19,25 @@ const methodClass: Record<string, string> = {
   OPTIONS: "route-method options", HEAD: "route-method head", TRACE: "route-method trace"
 };
 const writeMethods = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+function RouteResult({ result }: { result: Result | { error: string } }) {
+  if ("error" in result) {
+    return <div className="route-result"><p className="route-result-error">{result.error}</p></div>;
+  }
+
+  return (
+    <div className="route-result">
+      <div className="route-result-meta">
+        <strong>HTTP {result.status}</strong>
+        <span>{result.duration} ms</span>
+      </div>
+      <label>Response body</label>
+      <pre>{result.body}</pre>
+      <label>Response headers</label>
+      <pre>{result.headers}</pre>
+    </div>
+  );
+}
+
 
 function basicToken(username: string, password: string) {
   const bytes = new TextEncoder().encode(username + ":" + password);
@@ -141,7 +160,7 @@ export function RoutesExplorer() {
           {route.parameters.length > 0 && <div className="route-detail-section"><label>Parameters</label><div className="route-parameter-list">{route.parameters.map((param,index)=><div key={`${param.in}-${param.name}-${index}`}><code>{param.name}</code><span>{param.in}</span><small>{param.type}{param.required ? " · required" : ""}</small>{param.description && <p>{param.description}</p>}{["path","query"].includes(param.in) && <input className="route-param-input" aria-label={`${param.in} ${param.name}`} placeholder={param.required ? "Required value" : "Optional value"} value={params[route.id]?.[`${param.in}:${param.name}`] ?? ""} onChange={(event) => updateParam(route.id, `${param.in}:${param.name}`, event.target.value)}/>}</div>)}</div></div>}
           {!["GET","HEAD"].includes(route.method) && <div className="route-detail-section"><label>Request body (JSON or raw text)</label><textarea className="route-body-input" rows={5} spellCheck={false} value={bodies[route.id] ?? ""} onChange={(event) => setBodies((current) => ({ ...current, [route.id]: event.target.value }))} placeholder='{"example": "value"}'/></div>}
           <div className="route-execute-row"><button className="route-execute-button" onClick={() => void execute(route)} disabled={running !== null}><Play size={13}/>{running === route.id ? "Sending…" : "Try it out"}</button>{writeMethods.has(route.method) && <small>Confirmation required before sending this request</small>}</div>
-          {results[route.id] && <div className="route-result">{ "error" in results[route.id] ? <p className="route-result-error">{results[route.id].error}</p> : <><div className="route-result-meta"><strong>HTTP {results[route.id].status}</strong><span>{results[route.id].duration} ms</span></div><label>Response body</label><pre>{results[route.id].body}</pre><label>Response headers</label><pre>{results[route.id].headers}</pre></>}</div>}
+          {results[route.id] && <RouteResult result={results[route.id]} />}
           <div className="route-detail-section"><label>Documented responses</label><div className="route-responses">{route.responses.map((response)=><span key={response.status}><code>{response.status}</code>{response.description}</span>)}</div></div>
         </div>}
       </article>)}</div>)}
