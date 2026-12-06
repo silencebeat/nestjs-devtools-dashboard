@@ -1,54 +1,69 @@
-# NestLens — NestJS Devtools Dashboard
+# NestLens — Self-hosted NestJS Devtools Dashboard
 
-A self-hostable community dashboard for exploring NestJS application architecture.
+A self-hostable dashboard for reading and exploring NestJS Devtools runtime graph snapshots.
 
-> **Status: early MVP scaffold.** The current interface uses illustrative sample data. It is not yet connected to the NestJS introspection endpoint or a production collector.
+## Current MVP
 
-## Features in this foundation
-
-- Overview dashboard
+- Next.js App Router + TypeScript
+- Overview with live module/provider/controller/edge counts
 - Module Explorer
 - Interactive Dependency Graph (React Flow)
-- Provider registry UI
-- Collector connection settings placeholder
-- Responsive application shell
-
-## Stack
-
-- Next.js App Router
-- React + TypeScript
-- React Flow (@xyflow/react)
-- Lucide icons
-- Custom CSS design system
-
-## Requirements
-
-- Node.js 20.9+
-- npm
+- Provider Explorer
+- Multiple configurable NestJS targets
+- Server-side snapshot proxy
+- Local and public HTTPS endpoint support
 
 ## Run locally
 
 ```bash
 npm install
+cp .env.example .env.local
 npm run dev
 ```
 
 Open http://localhost:3000.
 
-## Data status
+## Configure one target
 
-All displayed counts, modules, providers and relationships are demo fixtures in `src/lib/mock-data.ts`. They are not extracted from GigFlex and must not be treated as real architecture findings.
+```env
+DEVTOOLS_TARGET_NAME=GigFlex Local
+DEVTOOLS_TARGET_URL=http://127.0.0.1:8000
+```
 
-## Planned integration
+The dashboard server requests:
 
-1. Define and validate a versioned payload contract for NestJS graph snapshots.
-2. Build a collector adapter for the NestJS Devtools integration output.
-3. Add a protected ingestion API and project registration.
-4. Replace fixtures with persisted snapshots.
-5. Add provider-level graph traversal, search, filtering and architecture checks.
+```
+GET {DEVTOOLS_TARGET_URL}/inspector/graph/snapshot
+```
 
-The collector endpoint should remain private. Do not expose the NestJS introspection server directly to the public internet.
+The collector sends the `Origin: https://devtools.nestjs.com` header because the official integration validates request origins. It never calls `POST /inspector/graph/interact`.
 
-## License
+## Configure multiple targets
 
-TBD.
+Set `DEVTOOLS_TARGETS` as a JSON array in the dashboard server environment:
+
+```env
+DEVTOOLS_TARGETS=[{"id":"gigflex-local","name":"GigFlex Local","url":"http://127.0.0.1:8000"},{"id":"gigflex-staging","name":"GigFlex Staging","url":"https://devtools-staging.example.com","apiKey":"YOUR_REVERSE_PROXY_BEARER_TOKEN"}]
+```
+
+The sidebar project selector stores the selected target in an HTTP-only, SameSite cookie. API keys remain server-side and are never returned to the browser.
+
+## Public endpoint deployment
+
+For a remote target:
+- Use HTTPS.
+- Put the introspection server behind a reverse proxy, VPN, or private network.
+- Require authentication at that proxy. The NestJS Devtools integration does not provide API-key authentication for the snapshot endpoint itself.
+- If the proxy uses Bearer authentication, configure `apiKey` on that target.
+- Do not expose port 8000 directly to the public internet.
+- The dashboard fetches snapshots server-side, so browser CORS is not required.
+
+The dashboard endpoint is configured by the operator in the server environment. It is not accepted from arbitrary browser input, reducing SSRF exposure. Remote HTTP URLs are rejected; plain HTTP is allowed only for loopback development targets.
+
+## Snapshot format
+
+The collector currently normalizes the `nodes` and `edges` collections from the serialized graph. Metadata type names can differ between NestJS versions; the current Module and Provider views use metadata type labels and should be validated against each supported NestJS version.
+
+## Limitations
+
+This MVP is read-only and supports the graph snapshot endpoint only. Routes Explorer, Playground, graph interactions, architecture audit, snapshot history, user management, and persistent storage are not implemented yet.
