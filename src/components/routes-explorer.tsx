@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Search, ShieldCheck, ChevronDown, RefreshCw, FileJson } from "lucide-react";
 
 type Route = {
@@ -26,7 +26,7 @@ export function RoutesExplorer() {
   const [tag, setTag] = useState("ALL");
   const [expanded, setExpanded] = useState<string | null>(null);
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true); setError("");
     try {
       const response = await fetch("/api/routes", { cache: "no-store" });
@@ -36,9 +36,9 @@ export function RoutesExplorer() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load routes");
     } finally { setLoading(false); }
-  }
+  }, []);
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); }, [load]);
 
   const tags = useMemo(() => [...new Set((data?.routes ?? []).flatMap((route) => route.tags))].sort(), [data]);
   const filtered = useMemo(() => (data?.routes ?? []).filter((route) => {
