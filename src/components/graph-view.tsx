@@ -1,6 +1,6 @@
 "use client";
 
-import { Background, Controls, MiniMap, ReactFlow, type NodeProps } from "@xyflow/react";
+import { Background, Controls, Handle, MiniMap, Position, ReactFlow, type NodeProps } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 
 type FlowNode = { id: string; position: { x: number; y: number }; data: { label: string; meta: string; kind: string }; type?: string };
@@ -8,11 +8,11 @@ type FlowEdge = { id: string; source: string; target: string };
 
 function ModuleNode({ data }: NodeProps) {
   const nodeData = data as { label: string; meta: string; kind: string };
-  return <div className={`graph-node ${nodeData.kind === "root" ? "root-node" : ""}`}><div className="node-icon"><span /></div><div><strong>{nodeData.label}</strong><small>{nodeData.meta}</small></div><span className="node-menu">···</span></div>;
+  return <div className={`graph-node ${nodeData.kind === "root" ? "root-node" : ""}`}><Handle type="target" position={Position.Left} className="graph-handle" /><div className="node-icon"><span /></div><div><strong>{nodeData.label}</strong><small>{nodeData.meta}</small></div><span className="node-menu">···</span><Handle type="source" position={Position.Right} className="graph-handle" /></div>;
 }
 
 const nodeTypes = { module: ModuleNode };
 
 export function GraphView({ nodes, edges }: { nodes: FlowNode[]; edges: FlowEdge[] }) {
-  return <div className="graph-canvas"><ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView fitViewOptions={{ padding: 0.18 }} minZoom={0.12} maxZoom={1.8} proOptions={{ hideAttribution: true }}><Background color="#dfe5ed" gap={22} size={1} /><MiniMap pannable zoomable nodeColor="#8a9bb2" maskColor="rgba(245,247,250,.72)" /><Controls /></ReactFlow></div>;
+  return <div className="graph-canvas"><ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} defaultEdgeOptions={{ type: "smoothstep", animated: false, style: { stroke: "#8292a8", strokeWidth: 1.8 } }} fitView fitViewOptions={{ padding: 0.18 }} minZoom={0.12} maxZoom={1.8} proOptions={{ hideAttribution: true }}><Background color="#dfe5ed" gap={22} size={1} /><MiniMap pannable zoomable nodeColor="#8a9bb2" maskColor="rgba(245,247,250,.72)" /><Controls /></ReactFlow></div>;
 }
