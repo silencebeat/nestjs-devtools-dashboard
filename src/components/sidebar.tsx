@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, Boxes, CircleHelp, GitBranch, LayoutDashboard, Network, Settings2, Route, ScanSearch, HeartPulse, Workflow, Sparkles } from "lucide-react";
+import { Activity, Boxes, CircleHelp, GitBranch, LayoutDashboard, Network, Settings2, Route, ScanSearch, HeartPulse, Workflow, Sparkles, History } from "lucide-react";
 import { TargetPicker } from "@/components/target-picker";
 
 const navigation = [
@@ -13,6 +13,7 @@ const navigation = [
   { label: "Routes Explorer", href: "/routes", icon: Route },
   { label: "Architecture Audit", href: "/architecture-audit", icon: ScanSearch },
   { label: "Architecture Intelligence", href: "/architecture-intelligence", icon: Sparkles },
+  { label: "Time Machine", href: "/architecture-history", icon: History },
   { label: "Runtime Health", href: "/health", icon: HeartPulse },
   { label: "Impact Analysis", href: "/impact-analysis", icon: Workflow }
 ];
