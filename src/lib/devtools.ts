@@ -51,6 +51,7 @@ function validateTargetUrl(value: string) {
   const url = new URL(value);
   if (!["http:", "https:"].includes(url.protocol)) throw new Error("Devtools target must use HTTP or HTTPS");
   if (url.username || url.password) throw new Error("Do not embed credentials in the target URL");
+  if (url.search || url.hash) throw new Error("Do not put tokens or query parameters in the target URL; use apiKey instead.");
   const localHosts = ["localhost", "127.0.0.1", "::1"];
   if (url.protocol === "http:" && !localHosts.includes(url.hostname)) {
     throw new Error("Remote Devtools targets must use HTTPS");
@@ -85,8 +86,27 @@ export async function fetchDevtoolsSnapshot(targetId?: string) {
 
   if (response.status >= 300 && response.status < 400) throw new Error("Devtools endpoint redirected the request; redirects are disabled for security.");
   if (!response.ok) throw new Error(`Devtools endpoint returned HTTP ${response.status}`);
-  const text = await response.text();
-  if (text.length > 5_000_000) throw new Error("Devtools snapshot exceeds the 5 MB limit.");
+  const maxBytes = 5_000_000;
+  const contentLength = Number(response.headers.get("content-length") || 0);
+  if (contentLength > maxBytes) throw new Error("Devtools snapshot exceeds the 5 MB limit.");
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error("Devtools endpoint returned an empty response.");
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    totalBytes += value.byteLength;
+    if (totalBytes > maxBytes) {
+      await reader.cancel();
+      throw new Error("Devtools snapshot exceeds the 5 MB limit.");
+    }
+    chunks.push(value);
+  }
+  const combined = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) { combined.set(chunk, offset); offset += chunk.byteLength; }
+  const text = new TextDecoder().decode(combined);
   let raw: unknown;
   try { raw = JSON.parse(text); } catch { throw new Error("Devtools endpoint did not return valid JSON."); }
   return { target: { id: target.id, name: target.name, url: target.url }, graph: normalizeGraph(raw) };
