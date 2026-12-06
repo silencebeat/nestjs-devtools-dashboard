@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Background, Controls, Handle, MiniMap, Position, ReactFlow, ReactFlowProvider, useReactFlow, type NodeProps } from "@xyflow/react";
+import { Background, Controls, Handle, Position, ReactFlow, ReactFlowProvider, useReactFlow, type NodeProps } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 
 type FlowNode = { id: string; position: { x: number; y: number }; data: { label: string; meta: string; kind: string }; type?: string };
@@ -60,7 +60,7 @@ function FocusedGraph({ nodes, edges, initialNodeId }: { nodes: FlowNode[]; edge
 
   const selectedLabel = nodes.find((node) => node.id === selectedNode)?.data.label;
 
-  return <div className="graph-canvas"><div className="graph-hint">{selectedLabel ? <>Showing direct dependencies of <strong>{selectedLabel}</strong> ({neighborhood.nodes.length - 1}) · <button onClick={() => setSelectedNode(null)}>Back to all nodes</button></> : "Select a node to inspect only its direct dependencies"}</div><ReactFlow nodes={neighborhood.nodes} edges={neighborhood.edges} nodeTypes={nodeTypes} onNodeClick={(_, node) => setSelectedNode(node.id)} onPaneClick={() => setSelectedNode(null)} defaultEdgeOptions={{ type: "smoothstep", animated: false, style: { stroke: "#607da8", strokeWidth: 2 } }} fitView fitViewOptions={{ padding: 0.22 }} minZoom={0.12} maxZoom={1.8} proOptions={{ hideAttribution: true }}><Background color="#dfe5ed" gap={22} size={1} /><MiniMap pannable zoomable nodeColor="#8a9bb2" maskColor="rgba(245,247,250,.72)" /><Controls /></ReactFlow></div>;
+  return <div className="graph-canvas"><div className="graph-hint">{selectedLabel ? <>Showing direct dependencies of <strong>{selectedLabel}</strong> ({neighborhood.nodes.length - 1}) · <button onClick={() => setSelectedNode(null)}>Back to all nodes</button></> : "Select a node to inspect only its direct dependencies"}</div><ReactFlow nodes={neighborhood.nodes} edges={neighborhood.edges} nodeTypes={nodeTypes} onNodeClick={(_, node) => setSelectedNode(node.id)} onPaneClick={() => setSelectedNode(null)} defaultEdgeOptions={{ type: "smoothstep", animated: false, style: { stroke: "#607da8", strokeWidth: 2 } }} fitView fitViewOptions={{ padding: 0.22 }} minZoom={0.12} maxZoom={1.8} proOptions={{ hideAttribution: true }}><Background color="#dfe5ed" gap={22} size={1} /><Controls /></ReactFlow></div>;
 }
 
 export function GraphView({ nodes, edges, initialNodeId }: { nodes: FlowNode[]; edges: FlowEdge[]; initialNodeId?: string }) {
