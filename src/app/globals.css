@@ -322,12 +322,12 @@ html,body{background:var(--bg);color:var(--text)}
 @media(max-width:760px){.api-latency-grid{grid-template-columns:1fr}.api-endpoint-stats{gap:8px 13px}.api-endpoint-main{flex-wrap:wrap}.api-endpoint-requests{margin-left:0}}
 
 
-/* API Monitoring nested sidebar navigation */
-.nav-submenu{display:block;margin:5px 0 5px 13px;padding-left:10px;border-left:1px solid #34445e}
-.nav-submenu-trigger{list-style:none;cursor:pointer;user-select:none;margin-left:-10px}
+/* API Monitoring is a top-level navigation group; only its children are indented. */
+.nav-submenu{display:block;margin:5px 0;padding:0;border:0}
+.nav-submenu-trigger{list-style:none;cursor:pointer;user-select:none;margin:0}
 .nav-submenu-trigger::-webkit-details-marker{display:none}
 .nav-submenu-trigger::marker{content:""}
-.nav-submenu-items{display:grid;gap:3px;margin:4px 0 2px 5px;padding-left:10px;border-left:1px solid #293a53}
+.nav-submenu-items{display:grid;gap:3px;margin:4px 0 2px 29px;padding-left:10px;border-left:1px solid #293a53}
 .nav-sublink{height:34px;padding-left:12px;font-size:11px;border-radius:6px}
 .nav-sublink svg{opacity:.85}
 .nav-submenu[open]>.nav-submenu-trigger{margin-bottom:3px}
