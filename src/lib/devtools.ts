@@ -49,7 +49,9 @@ function parseTargets(): DevtoolsTarget[] {
     name: process.env.DEVTOOLS_TARGET_NAME || "NestJS application",
     url: url.replace(/\/+$/, ""),
     apiKey: process.env.DEVTOOLS_TARGET_API_KEY,
-    openApiUrl: process.env.DEVTOOLS_OPENAPI_URL
+    openApiUrl: process.env.DEVTOOLS_OPENAPI_URL,
+    swaggerUsername: process.env.DEVTOOLS_SWAGGER_USERNAME,
+    swaggerPassword: process.env.DEVTOOLS_SWAGGER_PASSWORD
   }];
 }
 
