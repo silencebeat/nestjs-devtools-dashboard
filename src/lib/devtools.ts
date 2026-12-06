@@ -1,4 +1,5 @@
 import "server-only";
+import { cookies } from "next/headers";
 
 export type DevtoolsTarget = {
   id: string;
@@ -62,7 +63,8 @@ export function getDevtoolsTargets() {
 
 export async function fetchDevtoolsSnapshot(targetId?: string) {
   const targets = parseTargets();
-  const target = targets.find((item) => item.id === (targetId || targets[0]?.id));
+  const selectedTargetId = targetId ?? (await cookies()).get("devtools-target")?.value;
+  const target = targets.find((item) => item.id === (selectedTargetId || targets[0]?.id));
   if (!target) throw new Error("No Devtools target configured. Set DEVTOOLS_TARGET_URL or DEVTOOLS_TARGETS.");
 
   const endpoint = `${target.url}/inspector/graph/snapshot`;
