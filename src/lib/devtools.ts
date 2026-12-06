@@ -9,6 +9,8 @@ export type DevtoolsTarget = {
   swaggerUsername?: string;
   swaggerPassword?: string;
   openApiUrl?: string;
+  apiBaseUrl?: string;
+  healthCheckPath?: string;
 };
 
 export type NormalizedNode = {
@@ -79,7 +81,7 @@ function parseTargets(): DevtoolsTarget[] {
           typeof target.url !== "string" || !target.url.trim()) {
         throw new Error(`Invalid DEVTOOLS_TARGETS entry at index ${index}: id, name, and url are required`);
       }
-      for (const key of ["apiKey", "openApiUrl", "swaggerUsername", "swaggerPassword"] as const) {
+      for (const key of ["apiKey", "openApiUrl", "swaggerUsername", "swaggerPassword", "apiBaseUrl", "healthCheckPath"] as const) {
         if (target[key] !== undefined && typeof target[key] !== "string") {
           throw new Error(`Invalid ${key} for DEVTOOLS_TARGETS entry at index ${index}`);
         }
@@ -88,6 +90,10 @@ function parseTargets(): DevtoolsTarget[] {
         throw new Error(`Both swaggerUsername and swaggerPassword must be configured for target ${target.id}`);
       }
       validateTargetUrl(target.url);
+      if (target.apiBaseUrl) validateTargetUrl(target.apiBaseUrl);
+      if (target.healthCheckPath && (!target.healthCheckPath.startsWith("/") || target.healthCheckPath.startsWith("//") || target.healthCheckPath.includes("?") || target.healthCheckPath.includes("#"))) {
+        throw new Error(`Invalid healthCheckPath for DEVTOOLS_TARGETS entry ${target.id}`);
+      }
       if (target.openApiUrl) validateOpenApiUrl(target.openApiUrl);
       return {
         id: target.id,
@@ -95,6 +101,8 @@ function parseTargets(): DevtoolsTarget[] {
         url: target.url.replace(/\/+$/, ""),
         apiKey: target.apiKey,
         openApiUrl: target.openApiUrl,
+        apiBaseUrl: target.apiBaseUrl,
+        healthCheckPath: target.healthCheckPath || "/health",
         swaggerUsername: target.swaggerUsername,
         swaggerPassword: target.swaggerPassword
       };
@@ -120,6 +128,8 @@ function parseTargets(): DevtoolsTarget[] {
     url: url.replace(/\/+$/, ""),
     apiKey: process.env.DEVTOOLS_TARGET_API_KEY,
     openApiUrl: process.env.DEVTOOLS_OPENAPI_URL,
+    apiBaseUrl: process.env.DEVTOOLS_API_BASE_URL,
+    healthCheckPath: process.env.DEVTOOLS_HEALTH_CHECK_PATH || "/health",
     swaggerUsername: process.env.DEVTOOLS_SWAGGER_USERNAME,
     swaggerPassword: process.env.DEVTOOLS_SWAGGER_PASSWORD
   }];
