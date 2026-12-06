@@ -14,8 +14,8 @@ function ModuleNode({ data, selected }: NodeProps) {
 
 const nodeTypes = { module: ModuleNode };
 
-function FocusedGraph({ nodes, edges }: { nodes: FlowNode[]; edges: FlowEdge[] }) {
-  const [selectedNode, setSelectedNode] = useState<string | null>(null);
+function FocusedGraph({ nodes, edges, initialNodeId }: { nodes: FlowNode[]; edges: FlowEdge[]; initialNodeId?: string }) {
+  const [selectedNode, setSelectedNode] = useState<string | null>(() => nodes.some((node) => node.id === initialNodeId) ? initialNodeId! : null);
   const { fitView } = useReactFlow();
 
   const neighborhood = useMemo(() => {
@@ -54,6 +54,6 @@ function FocusedGraph({ nodes, edges }: { nodes: FlowNode[]; edges: FlowEdge[] }
   return <div className="graph-canvas"><div className="graph-hint">{selectedLabel ? <>Showing direct dependencies of <strong>{selectedLabel}</strong> ({neighborhood.nodes.length - 1}) · <button onClick={() => setSelectedNode(null)}>Back to all nodes</button></> : "Select a node to inspect only its direct dependencies"}</div><ReactFlow nodes={neighborhood.nodes} edges={neighborhood.edges} nodeTypes={nodeTypes} onNodeClick={(_, node) => setSelectedNode(node.id)} onPaneClick={() => setSelectedNode(null)} defaultEdgeOptions={{ type: "smoothstep", animated: false, style: { stroke: "#607da8", strokeWidth: 2 } }} fitView fitViewOptions={{ padding: 0.22 }} minZoom={0.12} maxZoom={1.8} proOptions={{ hideAttribution: true }}><Background color="#dfe5ed" gap={22} size={1} /><MiniMap pannable zoomable nodeColor="#8a9bb2" maskColor="rgba(245,247,250,.72)" /><Controls /></ReactFlow></div>;
 }
 
-export function GraphView({ nodes, edges }: { nodes: FlowNode[]; edges: FlowEdge[] }) {
-  return <ReactFlowProvider><FocusedGraph nodes={nodes} edges={edges} /></ReactFlowProvider>;
+export function GraphView({ nodes, edges, initialNodeId }: { nodes: FlowNode[]; edges: FlowEdge[]; initialNodeId?: string }) {
+  return <ReactFlowProvider><FocusedGraph nodes={nodes} edges={edges} initialNodeId={initialNodeId} /></ReactFlowProvider>;
 }
