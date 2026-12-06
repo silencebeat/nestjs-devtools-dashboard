@@ -337,8 +337,26 @@ export async function fetchDevtoolsRoutes(targetId?: string) {
     }
   }
   routes.sort((a, b) => a.path.localeCompare(b.path) || a.method.localeCompare(b.method));
+
+  // The Devtools listener and the application API may use different ports.
+  // Keep the browser execution base explicitly configurable and trusted via env.
+  const apiBaseUrl = process.env.DEVTOOLS_API_BASE_URL || target.url;
+  validateTargetUrl(apiBaseUrl);
+  const configuredApiUrl = new URL(apiBaseUrl);
+  const serverEntries = Array.isArray(root.servers) ? root.servers : [];
+  const serverUrl = serverEntries.length > 0 ? openApiRecord(serverEntries[0]).url : undefined;
+  let executionBaseUrl = apiBaseUrl;
+  if (typeof serverUrl === "string" && serverUrl.trim()) {
+    const resolvedServer = new URL(serverUrl, apiBaseUrl.endsWith("/") ? apiBaseUrl : `${apiBaseUrl}/`);
+    if (resolvedServer.origin !== configuredApiUrl.origin) {
+      throw new Error("The OpenAPI server URL points to a different origin than DEVTOOLS_API_BASE_URL. Configure the correct API base URL before executing requests.");
+    }
+    executionBaseUrl = resolvedServer.toString().replace(/\/$/, "");
+  }
+
   return {
     target: { id: target.id, name: target.name, url: target.url },
+    executionBaseUrl,
     title: String(openApiRecord(root.info).title ?? "API"),
     version: String(openApiRecord(root.info).version ?? ""),
     routes,
