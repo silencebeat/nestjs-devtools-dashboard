@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, GitCommitHorizontal, History, RefreshCw, Save, ShieldCheck, Timer } from "lucide-react";
+import { History, RefreshCw, Save, ShieldCheck, Timer } from "lucide-react";
 
 type Node = { id: string; label: string; kind: string };
 type Edge = { id: string; source: string; target: string };
