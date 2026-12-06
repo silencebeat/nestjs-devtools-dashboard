@@ -1,14 +1,14 @@
-import { GitBranch, Search } from "lucide-react";
+import { GitBranch } from "lucide-react";
 import { Topbar } from "@/components/topbar";
+import { fetchDevtoolsSnapshot, summarizeGraph } from "@/lib/devtools";
 
-const providers = [
-  { name: "ConfigService", module: "ConfigModule", scope: "Global", consumers: 12 },
-  { name: "DataSource", module: "TypeOrmCoreModule", scope: "Singleton", consumers: 8 },
-  { name: "JwtService", module: "JwtModule", scope: "Singleton", consumers: 4 },
-  { name: "UsersService", module: "UsersModule", scope: "Singleton", consumers: 3 },
-  { name: "PaymentsService", module: "PaymentsModule", scope: "Singleton", consumers: 2 }
-];
+export const dynamic = "force-dynamic";
 
-export default function ProvidersPage() {
-  return <><Topbar title="Providers" /><section className="page-content"><div className="welcome-row"><div><h2>Provider registry</h2><p>Understand provider ownership and injection relationships.</p></div><span className="count-pill">Sample registry</span></div><div className="module-table"><div className="provider-table-header"><span>PROVIDER</span><span>DECLARED IN</span><span>SCOPE</span><span>CONSUMERS</span></div>{providers.map((provider) => <div className="provider-row" key={provider.name}><span className="module-name"><span className="provider-symbol"><GitBranch size={14} /></span><strong>{provider.name}</strong></span><span>{provider.module}</span><span>{provider.scope}</span><span>{provider.consumers}</span></div>)}</div><div className="empty-hint"><Search size={17} /><span>Live provider metadata will be populated from the NestJS serialized graph.</span></div></section></>;
+export default async function ProvidersPage({ searchParams }: { searchParams: Promise<{ target?: string }> }) {
+  const { target } = await searchParams;
+  let providers: ReturnType<typeof summarizeGraph>["providers"] = [];
+  let error = "";
+  try { const snapshot = await fetchDevtoolsSnapshot(target); providers = summarizeGraph(snapshot.graph).providers; }
+  catch (cause) { error = cause instanceof Error ? cause.message : "Unable to load providers"; }
+  return <><Topbar title="Providers"/><section className="page-content"><div className="welcome-row"><div><h2>Provider registry</h2><p>Provider and injectable nodes discovered in the runtime graph.</p></div><span className="count-pill">{providers.length} providers</span></div>{error ? <div className="connection-error"><strong>Snapshot unavailable</strong><p>{error}</p></div> : <div className="module-table"><div className="provider-table-header"><span>PROVIDER</span><span>TYPE</span><span>SCOPE</span><span>NODE ID</span></div>{providers.map((provider)=><div className="provider-row" key={provider.id}><span className="module-name"><span className="provider-symbol"><GitBranch size={14}/></span><strong>{provider.label}</strong></span><span>{provider.kind}</span><span>{String(provider.metadata.scope ?? "—")}</span><span title={provider.id}>{provider.id.slice(0,12)}</span></div>)}{!providers.length && <div className="empty-hint">No provider nodes were identified. Check the snapshot metadata type mapping.</div>}</div>}</section></>;
 }
