@@ -1,5 +1,5 @@
 import "server-only";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { NormalizedGraph } from "@/lib/devtools";
 
 export type ArchitectureSnapshot = {
@@ -43,13 +43,13 @@ function snapshotKey(targetId: string, id: string) { return `nestlens:snapshot:$
 export async function saveArchitectureSnapshot(target: { id: string; name: string }, graph: NormalizedGraph) {
   const capturedAt = new Date().toISOString();
   const checksum = createHash("sha256").update(JSON.stringify({ nodes: graph.nodes, edges: graph.edges })).digest("hex");
-  const id = `${Date.now()}-${checksum.slice(0, 10)}`;
+  const id = `${Date.now()}-${randomUUID()}`;
   const snapshot: ArchitectureSnapshot = {
     id, targetId: target.id, targetName: target.name, capturedAt,
     nodeCount: graph.nodes.length, edgeCount: graph.edges.length, checksum,
     graph: { nodes: graph.nodes, edges: graph.edges }
   };
-  await redisCommand(["SET", snapshotKey(target.id, id), JSON.stringify(snapshot)]);
+  await redisCommand(["SET", snapshotKey(target.id, id), JSON.stringify(snapshot), "EX", 31536000]);
   await redisCommand(["ZADD", indexKey(target.id), Date.now(), id]);
   await redisCommand(["ZREMRANGEBYRANK", indexKey(target.id), 0, -((MAX_SNAPSHOTS + 1))]);
   return snapshot;
