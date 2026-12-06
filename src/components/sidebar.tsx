@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, Boxes, CircleHelp, GitBranch, LayoutDashboard, Network, Settings2, Route, ScanSearch, HeartPulse, Workflow } from "lucide-react";
+import { Activity, Boxes, CircleHelp, GitBranch, LayoutDashboard, Network, Settings2, Route, ScanSearch, HeartPulse, Workflow, Sparkles } from "lucide-react";
 import { TargetPicker } from "@/components/target-picker";
 
 const navigation = [
@@ -12,19 +12,16 @@ const navigation = [
   { label: "Providers", href: "/providers", icon: GitBranch },
   { label: "Routes Explorer", href: "/routes", icon: Route },
   { label: "Architecture Audit", href: "/architecture-audit", icon: ScanSearch },
+  { label: "Architecture Intelligence", href: "/architecture-intelligence", icon: Sparkles },
   { label: "Runtime Health", href: "/health", icon: HeartPulse },
   { label: "Impact Analysis", href: "/impact-analysis", icon: Workflow }
 ];
 
 export function Sidebar() {
   const pathname = usePathname();
-
   return (
     <aside className="sidebar">
-      <Link href="/" className="brand">
-        <span className="brand-mark"><Activity size={19} /></span>
-        <span><strong>NestLens</strong><small>DEVTOOLS COMMUNITY</small></span>
-      </Link>
+      <Link href="/" className="brand"><span className="brand-mark"><Activity size={19} /></span><span><strong>NestLens</strong><small>DEVTOOLS COMMUNITY</small></span></Link>
       <div className="workspace-label">WORKSPACE</div>
       <TargetPicker />
       <div className="nav-label">DEVELOPMENT</div>
