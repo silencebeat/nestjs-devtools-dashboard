@@ -15,8 +15,17 @@ function ModuleNode({ data, selected }: NodeProps) {
 const nodeTypes = { module: ModuleNode };
 
 function FocusedGraph({ nodes, edges, initialNodeId }: { nodes: FlowNode[]; edges: FlowEdge[]; initialNodeId?: string }) {
-  const [selectedNode, setSelectedNode] = useState<string | null>(() => nodes.some((node) => node.id === initialNodeId) ? initialNodeId! : null);
+  const [selectedNode, setSelectedNode] = useState<string | null>(null);
   const { fitView } = useReactFlow();
+
+  // Sync the URL-selected node after graph data is available or when navigation changes it.
+  useEffect(() => {
+    if (!initialNodeId) {
+      setSelectedNode(null);
+      return;
+    }
+    setSelectedNode(nodes.some((node) => node.id === initialNodeId) ? initialNodeId : null);
+  }, [initialNodeId, nodes]);
 
   const neighborhood = useMemo(() => {
     if (!selectedNode) return { nodes, edges: [] as FlowEdge[] };
