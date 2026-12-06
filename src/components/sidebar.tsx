@@ -31,7 +31,6 @@ export function Sidebar() {
         })}
       </nav>
       <div className="sidebar-bottom">
-        <div className="connection-card"><span className="status-dot" /><span><strong>Demo data</strong><small>Collector not connected</small></span></div>
         <Link href="/settings" className="nav-link"><Settings2 size={17} />Settings</Link>
         <a className="nav-link muted-link" href="https://docs.nestjs.com/devtools/overview" target="_blank" rel="noreferrer"><CircleHelp size={17} />Documentation</a>
       </div>
