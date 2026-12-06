@@ -65,7 +65,7 @@ export function ApiPerformance() {
       <div className="routes-actions"><span className="count-pill">{loading?"Loading…":"Metrics · 15s refresh"}</span><button className="route-refresh" onClick={()=>{void load();void checkHealth();}} disabled={loading||checking} aria-label="Refresh metrics and health"><RefreshCw size={14}/></button></div>
     </div>
 
-    <div className="health-hero">
+    <div id="health" className="health-hero">
       <div className="health-hero-icon">{isUp?<CheckCircle2 size={25}/>:<AlertTriangle size={25}/>}</div>
       <div><span className="health-overline">ACTIVE APPLICATION HEALTH CHECK</span><h2>{health?.status==="up"?"Application is UP":health?.status==="unconfigured"?"Health check not configured":checking&&!health?"Checking application…":"Application is DOWN"}</h2><p>{health?.target?.name ?? data?.target.name ?? "Selected target"}{health?.checkedAt?" · Checked "+new Date(health.checkedAt).toLocaleTimeString():""}</p></div>
       <span className={isUp?"health-state good":health?.status==="unconfigured"?"health-state":"health-state bad"}>{isUp?"UP":health?.status==="unconfigured"?"NOT CONFIGURED":"DOWN"}</span>
@@ -86,7 +86,7 @@ export function ApiPerformance() {
       </article>):<div className="empty-hint api-empty"><Activity size={20}/><strong>Waiting for first health check</strong><p>The dashboard will probe the application endpoint automatically.</p></div>}
     </div>
 
-    <div className="section-heading api-endpoint-heading"><div><h3>Request telemetry</h3><p>Passive metrics collected by the NestLens NestJS middleware</p></div><span className="count-pill">{number(summary?.batches ?? 0)} batches</span></div>
+    <div id="performance" className="section-heading api-endpoint-heading"><div><h3>Request telemetry</h3><p>Passive metrics collected by the NestLens NestJS middleware</p></div><span className="count-pill">{number(summary?.batches ?? 0)} batches</span></div>
     {error && <div className="connection-error"><AlertTriangle size={18}/><div><strong>Metrics unavailable</strong><p>{error}</p><span>Configure Upstash storage and the NestLens metrics agent to collect application traffic.</span></div></div>}
     <div className="metric-grid api-metric-grid">
       <article className="metric-card"><div className="metric-head"><span>Total requests</span><Activity size={17}/></div><strong>{number(summary?.totalRequests ?? 0)}</strong><small>In retained telemetry window</small></article>
