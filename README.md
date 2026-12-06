@@ -9,6 +9,8 @@ A self-hostable dashboard for reading and exploring NestJS Devtools runtime grap
 - Module Explorer
 - Interactive Dependency Graph (React Flow)
 - Provider Explorer
+- Routes Explorer powered by the NestJS Swagger / OpenAPI JSON document (`GET /api/docs-json`)
+- Search and filter routes by path, method, and tag; inspect parameters, auth schemes, request content types, and response descriptions
 - Multiple configurable NestJS targets
 - Server-side snapshot proxy
 - Local and public HTTPS endpoint support
@@ -58,7 +60,7 @@ For a remote target:
 - Do not expose port 8000 directly to the public internet.\n- Protect the dashboard itself with `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD`; never deploy it publicly without credentials.
 - The dashboard fetches snapshots server-side, so browser CORS is not required.
 
-The dashboard endpoint is configured by the operator in the server environment. It is not accepted from arbitrary browser input, reducing SSRF exposure. Remote HTTP URLs are rejected; plain HTTP is allowed only for loopback development targets.
+For targets whose Swagger JSON endpoint is protected with HTTP Basic Auth, add `swaggerUsername` and `swaggerPassword` to that target entry. These credentials stay server-side and are never returned to the browser.\n\nRoutes Explorer reads only the generated OpenAPI document at `/api/docs-json`. It does not invoke controllers or execute API operations. Swagger must be enabled in the NestJS target.\n\nThe dashboard endpoint is configured by the operator in the server environment. It is not accepted from arbitrary browser input, reducing SSRF exposure. Remote HTTP URLs are rejected; plain HTTP is allowed only for loopback development targets.
 
 ## Snapshot format
 
@@ -66,4 +68,4 @@ The collector currently normalizes the `nodes` and `edges` collections from the 
 
 ## Limitations
 
-This MVP is read-only and supports the graph snapshot endpoint only. Routes Explorer, Playground, graph interactions, architecture audit, snapshot history, user management, and persistent storage are not implemented yet.
+This MVP is read-only and supports the graph snapshot endpoint only. Playground, graph interactions, architecture audit, snapshot history, user management, and persistent storage are not implemented yet.
