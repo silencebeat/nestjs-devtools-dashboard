@@ -16,7 +16,8 @@ export type MetricsBatch = {
 };
 
 function redisConfig() {
-  const url = process.env.UPSTASH_REDIS_REST_URL?.replace(/\\/+$/, "");
+  const configuredUrl = process.env.UPSTASH_REDIS_REST_URL;
+  const url = configuredUrl ? (configuredUrl.endsWith("/") ? configuredUrl.slice(0, -1) : configuredUrl) : undefined;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
   if (!url || !token) throw new Error("Metrics storage is not configured. Set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN.");
   return { url, token };
