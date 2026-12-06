@@ -26,6 +26,44 @@ export type NormalizedGraph = {
   raw: unknown;
 };
 
+const MAX_RESPONSE_BYTES = 5_000_000;
+
+async function readJsonResponse(response: Response, label: string): Promise<unknown> {
+  const contentLength = Number(response.headers.get("content-length") || 0);
+  if (contentLength > MAX_RESPONSE_BYTES) throw new Error(`${label} exceeds the 5 MB limit.`);
+
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error(`${label} returned an empty response.`);
+
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    totalBytes += value.byteLength;
+    if (totalBytes > MAX_RESPONSE_BYTES) {
+      await reader.cancel();
+      throw new Error(`${label} exceeds the 5 MB limit.`);
+    }
+    chunks.push(value);
+  }
+
+  const combined = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    combined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(new TextDecoder().decode(combined));
+  } catch {
+    throw new Error(`${label} did not return valid JSON.`);
+  }
+  return parsed;
+}
+
 function parseTargets(): DevtoolsTarget[] {
   const rawTargets = process.env.DEVTOOLS_TARGETS;
   if (rawTargets) {
@@ -73,6 +111,9 @@ function parseTargets(): DevtoolsTarget[] {
   if (!url) return [];
   validateTargetUrl(url);
   if (process.env.DEVTOOLS_OPENAPI_URL) validateOpenApiUrl(process.env.DEVTOOLS_OPENAPI_URL);
+  if (Boolean(process.env.DEVTOOLS_SWAGGER_USERNAME) !== Boolean(process.env.DEVTOOLS_SWAGGER_PASSWORD)) {
+    throw new Error("Both DEVTOOLS_SWAGGER_USERNAME and DEVTOOLS_SWAGGER_PASSWORD must be configured.");
+  }
   return [{
     id: "default",
     name: process.env.DEVTOOLS_TARGET_NAME || "NestJS application",
@@ -131,29 +172,7 @@ export async function fetchDevtoolsSnapshot(targetId?: string) {
 
   if (response.status >= 300 && response.status < 400) throw new Error("Devtools endpoint redirected the request; redirects are disabled for security.");
   if (!response.ok) throw new Error(`Devtools endpoint returned HTTP ${response.status}`);
-  const maxBytes = 5_000_000;
-  const contentLength = Number(response.headers.get("content-length") || 0);
-  if (contentLength > maxBytes) throw new Error("Devtools snapshot exceeds the 5 MB limit.");
-  const reader = response.body?.getReader();
-  if (!reader) throw new Error("Devtools endpoint returned an empty response.");
-  const chunks: Uint8Array[] = [];
-  let totalBytes = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    totalBytes += value.byteLength;
-    if (totalBytes > maxBytes) {
-      await reader.cancel();
-      throw new Error("Devtools snapshot exceeds the 5 MB limit.");
-    }
-    chunks.push(value);
-  }
-  const combined = new Uint8Array(totalBytes);
-  let offset = 0;
-  for (const chunk of chunks) { combined.set(chunk, offset); offset += chunk.byteLength; }
-  const text = new TextDecoder().decode(combined);
-  let raw: unknown;
-  try { raw = JSON.parse(text); } catch { throw new Error("Devtools endpoint did not return valid JSON."); }
+  const raw = await readJsonResponse(response, "Devtools snapshot");
   return { target: { id: target.id, name: target.name, url: target.url }, graph: normalizeGraph(raw) };
 }
 
@@ -267,13 +286,7 @@ export async function fetchDevtoolsRoutes(targetId?: string) {
   if (response.status === 404) throw new Error("Swagger JSON endpoint not found at /api/docs-json. Enable Swagger in the NestJS application.");
   if (!response.ok) throw new Error(`Swagger endpoint returned HTTP ${response.status}`);
 
-  const maxBytes = 5_000_000;
-  const contentLength = Number(response.headers.get("content-length") || 0);
-  if (contentLength > maxBytes) throw new Error("Swagger document exceeds the 5 MB limit.");
-  const text = await response.text();
-  if (new TextEncoder().encode(text).byteLength > maxBytes) throw new Error("Swagger document exceeds the 5 MB limit.");
-  let document: unknown;
-  try { document = JSON.parse(text); } catch { throw new Error("Swagger endpoint did not return valid JSON."); }
+  const document = await readJsonResponse(response, "Swagger document");
 
   const root = openApiRecord(document);
   const paths = openApiRecord(root.paths);
