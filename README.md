@@ -10,6 +10,8 @@ A self-hostable, read-only dashboard for exploring NestJS runtime architecture a
 - Provider Explorer
 - Routes Explorer powered by a NestJS Swagger / OpenAPI JSON document
 - Architecture Audit for circular dependencies, isolated providers, and highly connected modules
+- Runtime Health for Devtools snapshot connectivity, response time, and graph size
+- Architecture Impact Analysis for incoming and outgoing graph reachability from a selected node
 - Search and filter routes by path, method, and tag
 - Inspect operation summaries, parameters, auth schemes, request content types, and response descriptions
 - Multiple configurable NestJS targets
@@ -73,4 +75,4 @@ Routes Explorer reads only the generated OpenAPI document. It does not invoke co
 
 ## Limitations
 
-This MVP is read-only. It does not provide API request execution, runtime metrics, distributed tracing, snapshot history, user management, or persistent storage.
+This MVP is read-only. It does not provide API request execution, CPU/memory metrics, distributed tracing, automatic health polling, snapshot history, user management, or persistent storage. Runtime Health currently checks only the Devtools snapshot endpoint; it is not an application business-health probe. Impact Analysis follows the edge direction serialized in the graph and should be treated as a structural exploration aid, not proof of runtime execution or business impact.
