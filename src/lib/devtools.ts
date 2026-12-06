@@ -8,6 +8,7 @@ export type DevtoolsTarget = {
   apiKey?: string;
   swaggerUsername?: string;
   swaggerPassword?: string;
+  openApiUrl?: string;
 };
 
 export type NormalizedNode = {
@@ -45,8 +46,17 @@ function parseTargets(): DevtoolsTarget[] {
     id: "default",
     name: process.env.DEVTOOLS_TARGET_NAME || "NestJS application",
     url: url.replace(/\/+$/, ""),
-    apiKey: process.env.DEVTOOLS_TARGET_API_KEY
+    apiKey: process.env.DEVTOOLS_TARGET_API_KEY,
+    openApiUrl: process.env.DEVTOOLS_OPENAPI_URL
   }];
+}
+
+function validateOpenApiUrl(value: string) {
+  const url = new URL(value);
+  if (!["http:", "https:"].includes(url.protocol)) throw new Error("OpenAPI URL must use HTTP or HTTPS");
+  if (url.username || url.password || url.search || url.hash) throw new Error("OpenAPI URL cannot contain credentials, query parameters, or fragments");
+  const localHosts = ["localhost", "127.0.0.1", "::1"];
+  if (url.protocol === "http:" && !localHosts.includes(url.hostname)) throw new Error("Remote OpenAPI URLs must use HTTPS");
 }
 
 function validateTargetUrl(value: string) {
@@ -208,8 +218,11 @@ export async function fetchDevtoolsRoutes(targetId?: string) {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (target.swaggerUsername && target.swaggerPassword) {
     headers.Authorization = `Basic ${Buffer.from(`${target.swaggerUsername}:${target.swaggerPassword}`).toString("base64")}`;
+  } else if (target.apiKey) {
+    headers.Authorization = `Bearer ${target.apiKey}`;
   }
-  const response = await fetch(`${target.url}/api/docs-json`, {
+  const openApiUrl = target.openApiUrl || `${target.url}/api/docs-json`;
+  const response = await fetch(openApiUrl, {
     method: "GET",
     headers,
     cache: "no-store",
