@@ -12,6 +12,9 @@ A self-hostable, read-only dashboard for exploring NestJS runtime architecture a
 - Architecture Audit for circular dependencies, isolated providers, and highly connected modules
 - Runtime Health for Devtools snapshot connectivity, response time, and graph size
 - Architecture Impact Analysis for incoming and outgoing graph reachability from a selected node
+- Architecture Intelligence overview with a transparent heuristic score and structural hotspots
+- Architecture Time Machine with persistent snapshots and structural diffs between captures
+- Architecture Report with Markdown and JSON exports of metrics, audit findings, and normalized graph structure
 - Search and filter routes by path, method, and tag
 - Inspect operation summaries, parameters, auth schemes, request content types, and response descriptions
 - Multiple configurable NestJS targets
@@ -61,6 +64,14 @@ For a Swagger endpoint protected with HTTP Basic Auth, add `swaggerUsername` and
 
 The sidebar project selector stores the selected target in an HTTP-only, SameSite cookie. Secrets are never returned to the browser.
 
+## Architecture Time Machine
+
+Architecture history uses Upstash Redis REST storage. Configure `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in the dashboard server environment (for example, Vercel Project Settings → Environment Variables). The dashboard captures a snapshot only when **Capture snapshot** is clicked; it does not automatically poll or write snapshots. The latest 50 snapshots are retained per target. The comparison matches nodes by graph node ID and relationships by source/target IDs. Renamed or regenerated IDs can therefore appear as a removal plus an addition. History is optional; without the two Upstash variables, the Time Machine page reports that storage is not configured. The history API is protected by the same dashboard authentication as the other pages.
+
+## Architecture Report
+
+Open **Architecture Report** from the sidebar to generate a fresh read-only report for the selected target. Export Markdown for human-readable sharing or JSON for downstream processing. Exports contain graph node IDs, labels, kinds, and relationships plus audit findings; raw provider metadata and credentials are excluded.
+
 ## Public endpoint deployment
 
 - Use HTTPS for remote targets.
@@ -75,4 +86,4 @@ Routes Explorer reads only the generated OpenAPI document. It does not invoke co
 
 ## Limitations
 
-This MVP is read-only. It does not provide API request execution, CPU/memory metrics, distributed tracing, automatic health polling, snapshot history, user management, or persistent storage. Runtime Health currently checks only the Devtools snapshot endpoint; it is not an application business-health probe. Impact Analysis follows the edge direction serialized in the graph and should be treated as a structural exploration aid, not proof of runtime execution or business impact.
+This MVP is read-only. It does not provide API request execution, CPU/memory metrics, distributed tracing, automatic health polling, user management, or persistent storage for other dashboard data. Architecture Time Machine is the exception: it stores explicitly captured graph snapshots in configured Upstash Redis. Runtime Health currently checks only the Devtools snapshot endpoint; it is not an application business-health probe. Impact Analysis follows the edge direction serialized in the graph and should be treated as a structural exploration aid, not proof of runtime execution or business impact.
