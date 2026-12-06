@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 
 type Status = { target?: { id: string; name: string }; graph?: { nodes: unknown[]; edges: unknown[] }; fetchedAt?: string; error?: string };
@@ -9,7 +9,7 @@ export function ConnectionStatus() {
   const [status, setStatus] = useState<Status | null>(null);
   const [loading, setLoading] = useState(true);
 
-  async function check() {
+  const check = useCallback(async () => {
     setLoading(true);
     try {
       const response = await fetch("/api/snapshot", { cache: "no-store" });
@@ -20,9 +20,9 @@ export function ConnectionStatus() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
-  useEffect(() => { void check(); }, []);
+  useEffect(() => { void check(); }, [check]);
 
   return <div className="connection-status">
     <span className={`status-dot ${status?.error ? "warning-dot" : status ? "connected-dot" : ""}`} />
