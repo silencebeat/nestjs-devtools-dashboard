@@ -39,6 +39,7 @@ The Devtools graph endpoint and the application's HTTP/OpenAPI endpoint can be d
 ```env
 DEVTOOLS_TARGET_NAME=GigFlex Local
 DEVTOOLS_TARGET_URL=http://127.0.0.1:8000
+DEVTOOLS_API_BASE_URL=http://127.0.0.1:8080
 DEVTOOLS_OPENAPI_URL=http://127.0.0.1:8080/api/docs-json
 ```
 
@@ -82,7 +83,7 @@ Open **Architecture Report** from the sidebar to generate a fresh read-only repo
 - Browser CORS is not required because collectors run server-side.
 - Arbitrary browser-provided target URLs are not accepted.
 
-Routes Explorer reads only the generated OpenAPI document. It does not invoke controllers or execute API operations. Swagger must be enabled on the NestJS HTTP application. Remote HTTP URLs are rejected; plain HTTP is allowed only for loopback development targets.
+Routes Explorer reads the generated OpenAPI document and can execute selected API operations directly from the browser. Global auth headers are held in page memory only, and mutating methods require confirmation. Cross-origin targets must allow the dashboard origin through CORS. Swagger must be enabled on the NestJS HTTP application. Remote HTTP URLs are rejected; plain HTTP is allowed only for loopback development targets.
 
 ## Limitations
 
