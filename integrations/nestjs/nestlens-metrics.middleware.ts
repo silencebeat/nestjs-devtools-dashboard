@@ -29,7 +29,9 @@ export class NestLensMetricsMiddleware implements NestMiddleware {
       const routePath = request.route?.path;
       const route = typeof routePath === "string"
         ? `${request.baseUrl || ""}${routePath}`
-        : request.path.replace(/\\/[0-9a-f-]{8,}(?=\\/|$)/gi, "/:id").replace(/\\/\\d+(?=\\/|$)/g, "/:id");
+        : request.path.split("/").map(segment =>
+            /^[0-9]+$/.test(segment) || /^[0-9a-f-]{8,}$/i.test(segment) ? ":id" : segment
+          ).join("/");
       const method = request.method.toUpperCase();
       const key = `${method} ${route}`;
       const durationMs = Number(process.hrtime.bigint() - startedAt) / 1_000_000;
