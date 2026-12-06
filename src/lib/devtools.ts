@@ -31,13 +31,42 @@ function parseTargets(): DevtoolsTarget[] {
   if (rawTargets) {
     const parsed: unknown = JSON.parse(rawTargets);
     if (!Array.isArray(parsed)) throw new Error("DEVTOOLS_TARGETS must be a JSON array");
-    return parsed.map((item, index) => {
+    const targets = parsed.map((item, index) => {
+      if (!item || typeof item !== "object" || Array.isArray(item)) {
+        throw new Error(`Invalid DEVTOOLS_TARGETS entry at index ${index}`);
+      }
       const target = item as Partial<DevtoolsTarget>;
-      if (!target.id || !target.name || !target.url) throw new Error(`Invalid DEVTOOLS_TARGETS entry at index ${index}`);
+      if (typeof target.id !== "string" || !/^[a-zA-Z0-9_-]{1,64}$/.test(target.id) ||
+          typeof target.name !== "string" || !target.name.trim() || target.name.length > 120 ||
+          typeof target.url !== "string" || !target.url.trim()) {
+        throw new Error(`Invalid DEVTOOLS_TARGETS entry at index ${index}: id, name, and url are required`);
+      }
+      for (const key of ["apiKey", "openApiUrl", "swaggerUsername", "swaggerPassword"] as const) {
+        if (target[key] !== undefined && typeof target[key] !== "string") {
+          throw new Error(`Invalid ${key} for DEVTOOLS_TARGETS entry at index ${index}`);
+        }
+      }
+      if (Boolean(target.swaggerUsername) !== Boolean(target.swaggerPassword)) {
+        throw new Error(`Both swaggerUsername and swaggerPassword must be configured for target ${target.id}`);
+      }
       validateTargetUrl(target.url);
       if (target.openApiUrl) validateOpenApiUrl(target.openApiUrl);
-      return { id: target.id, name: target.name, url: target.url.replace(/\/+$/, ""), apiKey: target.apiKey, openApiUrl: target.openApiUrl, swaggerUsername: target.swaggerUsername, swaggerPassword: target.swaggerPassword };
+      return {
+        id: target.id,
+        name: target.name.trim(),
+        url: target.url.replace(/\/+$/, ""),
+        apiKey: target.apiKey,
+        openApiUrl: target.openApiUrl,
+        swaggerUsername: target.swaggerUsername,
+        swaggerPassword: target.swaggerPassword
+      };
     });
+    const ids = new Set<string>();
+    for (const target of targets) {
+      if (ids.has(target.id)) throw new Error(`Duplicate Devtools target id: ${target.id}`);
+      ids.add(target.id);
+    }
+    return targets;
   }
 
   const url = process.env.DEVTOOLS_TARGET_URL;
