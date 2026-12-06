@@ -35,7 +35,8 @@ function parseTargets(): DevtoolsTarget[] {
       const target = item as Partial<DevtoolsTarget>;
       if (!target.id || !target.name || !target.url) throw new Error(`Invalid DEVTOOLS_TARGETS entry at index ${index}`);
       validateTargetUrl(target.url);
-      return { id: target.id, name: target.name, url: target.url.replace(/\/+$/, ""), apiKey: target.apiKey };
+      if (target.openApiUrl) validateOpenApiUrl(target.openApiUrl);
+      return { id: target.id, name: target.name, url: target.url.replace(/\/+$/, ""), apiKey: target.apiKey, openApiUrl: target.openApiUrl, swaggerUsername: target.swaggerUsername, swaggerPassword: target.swaggerPassword };
     });
   }
 
