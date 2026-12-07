@@ -46,19 +46,11 @@ For production, configure `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD`. Dashboa
 
 **The dashboard alone does not instrument your application.** Install the NestLens SDK in every NestJS backend you want to monitor.
 
-From your NestJS backend repository, install the SDK directly from GitHub:
-
-```bash
-npm install github:silencebeat/nestlens-nestjs#main
-```
-
-The SDK package is not yet available on npm. Once it is published, the install command will be:
+From your NestJS backend repository, install the SDK from npm:
 
 ```bash
 npm install nestlens-nestjs
 ```
-
-The GitHub installation runs the package's `prepare` script to build the SDK before installing it.
 
 The SDK currently requires Node.js 20+, NestJS 12, and the Express adapter (Fastify is not supported by the current middleware).
 
