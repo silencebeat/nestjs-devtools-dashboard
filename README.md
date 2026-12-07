@@ -51,7 +51,7 @@ The graph collector requests:
 GET {DEVTOOLS_TARGET_URL}/inspector/graph/snapshot
 ```
 
-The Routes Explorer requests the configured `DEVTOOLS_OPENAPI_URL`. If it is omitted, the collector falls back to `{DEVTOOLS_TARGET_URL}/api/docs-json`. For the NestLens SDK endpoint (`/nestlens/openapi`), the dashboard uses the shared `NESTLENS_TOKEN` configured in both the dashboard and NestJS application. The same token authenticates metrics ingestion, log ingestion, and the SDK's architecture snapshot proxy. Keep it server-side; it is never sent to the browser.
+The Routes Explorer requests the configured `DEVTOOLS_OPENAPI_URL`. If it is omitted, the collector falls back to `{DEVTOOLS_TARGET_URL}/api/docs-json`. For the NestLens SDK endpoint (`/nestlens/openapi`), the dashboard uses the shared `NESTLENS_TOKEN` configured in both the dashboard and NestJS application. The same token authenticates metrics ingestion, log ingestion, and the SDK's architecture snapshot proxy (`DEVTOOLS_SNAPSHOT_URL`). Keep it server-side; it is never sent to the browser.
 
 The graph collector sends `Origin: https://devtools.nestjs.com` because the official integration validates request origins. It never calls `POST /inspector/graph/interact`.
 
@@ -94,7 +94,7 @@ The dashboard does not provide CPU/memory metrics, distributed tracing, user man
 
 ## API Health & Performance
 
-The API Health page combines active application health probes with request instrumentation inside the NestJS application. The active probe calls the configured API base URL and healthCheckPath (default /health) server-side every 60 seconds while the page is open. It does not infer production traffic from Swagger. Configure the shared `NESTLENS_TOKEN` in the dashboard environment and set the same secret in the NestJS application. The token-authenticated ingestion routes are `POST /api/metrics/ingest` and `POST /api/logs/ingest`; it is excluded from dashboard Basic Auth because the agent authenticates with its own Bearer token. The read endpoint remains protected by dashboard Basic Auth.
+The API Health page combines active application health probes with request instrumentation inside the NestJS application. The active probe calls the configured API base URL and healthCheckPath (default /health) server-side every 60 seconds while the page is open. It does not infer production traffic from Swagger. Configure the shared `NESTLENS_TOKEN` in the dashboard environment and set the same secret in the NestJS application. The token-authenticated ingestion routes are `POST /api/metrics/ingest` and `POST /api/logs/ingest`; both are excluded from dashboard Basic Auth because the NestLens agent authenticates with its own Bearer token. The read endpoint remains protected by dashboard Basic Auth.
 
 Configure the dashboard environment:
 
