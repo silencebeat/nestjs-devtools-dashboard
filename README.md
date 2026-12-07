@@ -62,7 +62,7 @@ Set `DEVTOOLS_TARGETS` as a JSON array in the dashboard server environment:
 DEVTOOLS_TARGETS=[{"id":"gigflex-local","name":"GigFlex Local","url":"http://127.0.0.1:8000","apiBaseUrl":"http://127.0.0.1:8080","healthCheckPath":"/health","openApiUrl":"http://127.0.0.1:8080/api/docs-json"},{"id":"gigflex-staging","name":"GigFlex Staging","url":"https://devtools-staging.example.com","openApiUrl":"https://api-staging.example.com/api/docs-json","apiKey":"YOUR_REVERSE_PROXY_BEARER_TOKEN"}]
 ```
 
-For a Swagger endpoint protected with HTTP Basic Auth, add `swaggerUsername` and `swaggerPassword` to that target entry. These credentials stay server-side. The `apiKey` Bearer token is also sent to the OpenAPI endpoint when Basic Auth is not configured.
+For a Swagger endpoint protected with HTTP Basic Auth, add `swaggerUsername` and `swaggerPassword` to that target entry. These credentials stay server-side. For a Bearer-protected OpenAPI endpoint, use `swaggerToken` instead. The single-target equivalent is `DEVTOOLS_SWAGGER_TOKEN`. This is the correct setting for the NestLens SDK endpoint `/nestlens/openapi`, which expects `Authorization: Bearer <NESTLENS_SWAGGER_TOKEN>` (or `NESTLENS_TOKEN` when the dedicated token is unset). The general `apiKey` remains available as a fallback for targets that intentionally share one Bearer token across Devtools/API access.
 
 The sidebar project selector stores the selected target in an HTTP-only, SameSite cookie. Secrets are never returned to the browser.
 
