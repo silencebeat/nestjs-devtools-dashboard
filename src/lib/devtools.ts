@@ -9,6 +9,10 @@ export type DevtoolsTarget = {
   swaggerUsername?: string;
   swaggerPassword?: string;
   openApiUrl?: string;
+  apiBaseUrl?: string;
+  healthCheckPath?: string;
+  snapshotUrl?: string;
+  snapshotToken?: string;
 };
 
 export type NormalizedNode = {
@@ -79,7 +83,7 @@ function parseTargets(): DevtoolsTarget[] {
           typeof target.url !== "string" || !target.url.trim()) {
         throw new Error(`Invalid DEVTOOLS_TARGETS entry at index ${index}: id, name, and url are required`);
       }
-      for (const key of ["apiKey", "openApiUrl", "swaggerUsername", "swaggerPassword"] as const) {
+      for (const key of ["apiKey", "openApiUrl", "swaggerUsername", "swaggerPassword", "apiBaseUrl", "healthCheckPath", "snapshotUrl", "snapshotToken"] as const) {
         if (target[key] !== undefined && typeof target[key] !== "string") {
           throw new Error(`Invalid ${key} for DEVTOOLS_TARGETS entry at index ${index}`);
         }
@@ -88,6 +92,11 @@ function parseTargets(): DevtoolsTarget[] {
         throw new Error(`Both swaggerUsername and swaggerPassword must be configured for target ${target.id}`);
       }
       validateTargetUrl(target.url);
+      if (target.apiBaseUrl) validateTargetUrl(target.apiBaseUrl);
+      if (target.snapshotUrl) validateTargetUrl(target.snapshotUrl);
+      if (target.healthCheckPath && (!target.healthCheckPath.startsWith("/") || target.healthCheckPath.startsWith("//") || target.healthCheckPath.includes("?") || target.healthCheckPath.includes("#"))) {
+        throw new Error(`Invalid healthCheckPath for DEVTOOLS_TARGETS entry ${target.id}`);
+      }
       if (target.openApiUrl) validateOpenApiUrl(target.openApiUrl);
       return {
         id: target.id,
@@ -95,6 +104,10 @@ function parseTargets(): DevtoolsTarget[] {
         url: target.url.replace(/\/+$/, ""),
         apiKey: target.apiKey,
         openApiUrl: target.openApiUrl,
+        apiBaseUrl: target.apiBaseUrl,
+        healthCheckPath: target.healthCheckPath || "/health",
+        snapshotUrl: target.snapshotUrl,
+        snapshotToken: target.snapshotToken,
         swaggerUsername: target.swaggerUsername,
         swaggerPassword: target.swaggerPassword
       };
@@ -110,6 +123,11 @@ function parseTargets(): DevtoolsTarget[] {
   const url = process.env.DEVTOOLS_TARGET_URL;
   if (!url) return [];
   validateTargetUrl(url);
+  if (process.env.DEVTOOLS_API_BASE_URL) validateTargetUrl(process.env.DEVTOOLS_API_BASE_URL);
+  const healthCheckPath = process.env.DEVTOOLS_HEALTH_CHECK_PATH || "/health";
+  if (!healthCheckPath.startsWith("/") || healthCheckPath.startsWith("//") || healthCheckPath.includes("?") || healthCheckPath.includes("#")) {
+    throw new Error("DEVTOOLS_HEALTH_CHECK_PATH must be a local path without query parameters or fragments.");
+  }
   if (process.env.DEVTOOLS_OPENAPI_URL) validateOpenApiUrl(process.env.DEVTOOLS_OPENAPI_URL);
   if (Boolean(process.env.DEVTOOLS_SWAGGER_USERNAME) !== Boolean(process.env.DEVTOOLS_SWAGGER_PASSWORD)) {
     throw new Error("Both DEVTOOLS_SWAGGER_USERNAME and DEVTOOLS_SWAGGER_PASSWORD must be configured.");
@@ -120,6 +138,10 @@ function parseTargets(): DevtoolsTarget[] {
     url: url.replace(/\/+$/, ""),
     apiKey: process.env.DEVTOOLS_TARGET_API_KEY,
     openApiUrl: process.env.DEVTOOLS_OPENAPI_URL,
+    apiBaseUrl: process.env.DEVTOOLS_API_BASE_URL,
+    healthCheckPath: process.env.DEVTOOLS_HEALTH_CHECK_PATH || "/health",
+    snapshotUrl: process.env.DEVTOOLS_SNAPSHOT_URL,
+    snapshotToken: process.env.DEVTOOLS_SNAPSHOT_TOKEN,
     swaggerUsername: process.env.DEVTOOLS_SWAGGER_USERNAME,
     swaggerPassword: process.env.DEVTOOLS_SWAGGER_PASSWORD
   }];
@@ -148,19 +170,79 @@ export function getDevtoolsTargets() {
   return parseTargets().map(({ id, name, url }) => ({ id, name, url }));
 }
 
+export async function checkApplicationHealth(targetId?: string) {
+  const targets = parseTargets();
+  const selectedTargetId = targetId ?? (await cookies()).get("devtools-target")?.value;
+  const target = targets.find((item) => item.id === (selectedTargetId || targets[0]?.id));
+  const checkedAt = new Date().toISOString();
+  if (!target) throw new Error("No Devtools target configured.");
+  if (!target.apiBaseUrl) {
+    return { status: "unconfigured" as const, target: { id: target.id, name: target.name }, latencyMs: null, statusCode: null, checkedAt, error: "Set apiBaseUrl (or DEVTOOLS_API_BASE_URL) to enable application health checks." };
+  }
+
+  const endpoint = new URL(target.healthCheckPath || "/health", target.apiBaseUrl.endsWith("/") ? target.apiBaseUrl : `${target.apiBaseUrl}/`);
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (target.swaggerUsername && target.swaggerPassword) {
+    headers.Authorization = `Basic ${Buffer.from(`${target.swaggerUsername}:${target.swaggerPassword}`).toString("base64")}`;
+  } else if (target.apiKey) {
+    headers.Authorization = `Bearer ${target.apiKey}`;
+  }
+
+  const startedAt = performance.now();
+  try {
+    const response = await fetch(endpoint, {
+      method: "GET",
+      headers,
+      cache: "no-store",
+      redirect: "manual",
+      signal: AbortSignal.timeout(5000)
+    });
+    const latencyMs = Math.round((performance.now() - startedAt) * 100) / 100;
+    if (response.status >= 300 && response.status < 400) {
+      return { status: "down" as const, target: { id: target.id, name: target.name }, latencyMs, statusCode: response.status, checkedAt, error: "Health endpoint redirected; redirects are disabled." };
+    }
+    return {
+      status: response.ok ? "up" as const : "down" as const,
+      target: { id: target.id, name: target.name },
+      latencyMs,
+      statusCode: response.status,
+      checkedAt,
+      error: response.ok ? undefined : `Health endpoint returned HTTP ${response.status}.`
+    };
+  } catch (error) {
+    const latencyMs = Math.round((performance.now() - startedAt) * 100) / 100;
+    return {
+      status: "down" as const,
+      target: { id: target.id, name: target.name },
+      latencyMs,
+      statusCode: null,
+      checkedAt,
+      error: error instanceof Error ? error.message : "Health endpoint request failed."
+    };
+  }
+}
+
 export async function fetchDevtoolsSnapshot(targetId?: string) {
   const targets = parseTargets();
   const selectedTargetId = targetId ?? (await cookies()).get("devtools-target")?.value;
   const target = targets.find((item) => item.id === (selectedTargetId || targets[0]?.id));
   if (!target) throw new Error("No Devtools target configured. Set DEVTOOLS_TARGET_URL or DEVTOOLS_TARGETS.");
 
-  const endpoint = `${target.url}/inspector/graph/snapshot`;
-  const headers: Record<string, string> = {
-    Accept: "application/json",
+  // When configured, use the authenticated application-side proxy (e.g. Cloud Run :8080)
+  // instead of reaching the Devtools introspection listener directly.
+  const snapshotUrl = target.snapshotUrl || process.env.DEVTOOLS_SNAPSHOT_URL;
+  const snapshotToken = target.snapshotToken || process.env.DEVTOOLS_SNAPSHOT_TOKEN;
+  const endpoint = snapshotUrl || `${target.url}/inspector/graph/snapshot`;
+  const headers: Record<string, string> = { Accept: "application/json" };
+
+  if (snapshotUrl) {
+    if (!snapshotToken) throw new Error("DEVTOOLS_SNAPSHOT_TOKEN is required when DEVTOOLS_SNAPSHOT_URL is configured.");
+    headers.Authorization = `Bearer ${snapshotToken}`;
+  } else {
     // The integration validates Origin even for server-to-server requests.
-    Origin: "https://devtools.nestjs.com"
-  };
-  if (target.apiKey) headers.Authorization = `Bearer ${target.apiKey}`;
+    headers.Origin = "https://devtools.nestjs.com";
+    if (target.apiKey) headers.Authorization = `Bearer ${target.apiKey}`;
+  }
 
   const response = await fetch(endpoint, {
     method: "GET",

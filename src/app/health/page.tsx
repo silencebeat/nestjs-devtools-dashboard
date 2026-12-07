@@ -1,8 +1,8 @@
 import { Topbar } from "@/components/topbar";
-import { RuntimeHealth } from "@/components/runtime-health";
+import { ApiPerformance } from "@/components/api-performance";
 
 export const dynamic = "force-dynamic";
 
 export default function HealthPage() {
-  return <><Topbar title="Runtime Health" /><RuntimeHealth /></>;
+  return <><Topbar title="API Health" /><ApiPerformance view="health" /></>;
 }

@@ -297,3 +297,62 @@ html,body{background:var(--bg);color:var(--text)}
 .route-result pre{max-height:280px;overflow:auto;margin:0;padding:10px;border:1px solid #293a53;border-radius:5px;background:#0b1120;color:#cbd6e6;font:9px/1.6 "DM Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .route-result-error{margin:0;color:#f19aa5;font-size:10px;line-height:1.6}
 @media(max-width:760px){.routes-auth-heading{align-items:flex-start;flex-direction:column}.routes-auth-controls label{flex-basis:100%}.route-parameter-list>div{grid-template-columns:auto auto 1fr}.route-param-input{grid-column:1/-1;max-width:none}}
+
+/* API health and performance */
+.api-metric-grid{margin-bottom:22px}
+.api-latency-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 26px}
+.api-latency-grid article{display:grid;gap:5px;padding:14px 16px;border:1px solid #293750;border-radius:8px;background:#111a2b}
+.api-latency-grid span{font:600 9px "DM Mono",monospace;color:#8292a9}
+.api-latency-grid strong{font:700 21px "DM Mono",monospace;color:#e6edf7}
+.api-latency-grid small{font-size:9px;color:#8292a9}
+.api-endpoint-heading{margin-top:8px}
+.api-endpoint-list{display:grid;gap:9px}
+.api-endpoint-row{padding:13px 15px;border:1px solid #293750;border-radius:8px;background:#111a2b}
+.api-endpoint-main{display:flex;align-items:center;gap:10px;min-width:0}
+.api-endpoint-main code{font:10px "DM Mono",monospace;color:#dce6f5;overflow-wrap:anywhere}
+.api-endpoint-requests{margin-left:auto;white-space:nowrap;font:9px "DM Mono",monospace;color:#8292a9}
+.api-endpoint-stats{display:flex;gap:16px;flex-wrap:wrap;margin:11px 0 9px;font-size:9px;color:#8292a9}
+.api-endpoint-stats b{color:#cbd6e6;font:600 9px "DM Mono",monospace}
+.api-endpoint-stats .api-error-value{color:#f19aa5}
+.api-latency-track{height:4px;overflow:hidden;border-radius:4px;background:#243149}
+.api-latency-track i{display:block;height:100%;border-radius:4px;background:#8299ff}
+.api-empty{display:grid;justify-items:center;gap:7px;padding:35px 20px}
+.api-empty strong{font-size:12px;color:#dce6f5}
+.api-empty p{max-width:460px;text-align:center;font-size:10px;line-height:1.6;color:#91a0b5}
+@media(max-width:760px){.api-latency-grid{grid-template-columns:1fr}.api-endpoint-stats{gap:8px 13px}.api-endpoint-main{flex-wrap:wrap}.api-endpoint-requests{margin-left:0}}
+
+
+/* API Monitoring is a top-level navigation group; only its children are indented. */
+.nav-submenu{display:block;margin:5px 0;padding:0;border:0}
+.nav-submenu-trigger{list-style:none;cursor:pointer;user-select:none;margin:0}
+.nav-submenu-trigger::-webkit-details-marker{display:none}
+.nav-submenu-trigger::marker{content:""}
+.nav-submenu-items{display:grid;gap:3px;margin:4px 0 2px 29px;padding-left:10px;border-left:1px solid #293a53}
+.nav-sublink{height:34px;padding-left:12px;font-size:11px;border-radius:6px}
+.nav-sublink svg{opacity:.85}
+.nav-submenu[open]>.nav-submenu-trigger{margin-bottom:3px}
+.nav-submenu-trigger.active{background:#1b2c4e;color:#a8baff}
+@media(max-width:760px){.nav-submenu{display:none}}
+
+
+/* Logs Explorer */
+.logs-summary{margin-bottom:18px}
+.logs-toolbar{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+.logs-search{display:flex;align-items:center;gap:8px;flex:1;min-width:0;height:38px;padding:0 11px;border:1px solid #34445e;border-radius:7px;background:#152137;color:#8292a9}
+.logs-search input{width:100%;border:0;outline:0;background:transparent;color:#e1e9f6;font-size:11px}
+.logs-toolbar select{height:38px;padding:0 10px;border:1px solid #34445e;border-radius:7px;background:#152137;color:#d5e0ef;font-size:10px}
+.logs-list{display:grid;gap:7px}
+.log-row{border:1px solid #293750;border-radius:8px;background:#111a2b;overflow:hidden}
+.log-row-button{width:100%;min-height:45px;display:flex;align-items:center;gap:11px;padding:9px 12px;border:0;background:transparent;color:#dce6f5;text-align:left;cursor:pointer}
+.log-row-button:hover{background:#17243a}
+.log-level{flex:none;min-width:65px;text-align:center;padding:4px 6px;border-radius:4px;font:600 8px "DM Mono",monospace}
+.log-level.error{background:#48272e;color:#f19aa5}.log-level.warning{background:#3b321b;color:#e8c36e}.log-level.info{background:#1d3552;color:#83b9f3}.log-level.debug{background:#283247;color:#aebbd0}
+.log-row time{flex:none;font:9px "DM Mono",monospace;color:#8292a9}
+.log-context{flex:none;max-width:125px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;color:#8299ff}
+.log-message{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
+.log-expand{color:#8292a9;font-size:16px}
+.log-detail{padding:13px 15px 15px 88px;border-top:1px solid #293750;background:#0e1727}
+.log-detail strong{display:block;margin-bottom:7px;color:#aebbd0;font:600 9px "DM Mono",monospace;text-transform:uppercase}
+.log-detail pre{max-height:320px;overflow:auto;margin:0 0 10px;padding:11px;border:1px solid #293a53;border-radius:6px;background:#0b1120;color:#cbd6e6;font:9px/1.6 "DM Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.log-detail button{border:1px solid #34445e;border-radius:5px;background:#18263c;color:#cbd6e6;padding:6px 9px;font-size:9px;cursor:pointer}
+@media(max-width:760px){.logs-toolbar{align-items:stretch;flex-direction:column}.log-row-button{gap:7px;flex-wrap:wrap}.log-row time{font-size:8px}.log-message{flex-basis:100%;order:5}.log-detail{padding:12px}}
