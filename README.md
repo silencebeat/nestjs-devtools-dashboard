@@ -1,133 +1,223 @@
 # NestLens — Self-hosted NestJS Devtools Dashboard
 
-A self-hostable, read-only dashboard for exploring NestJS runtime architecture and HTTP API routes.
+A self-hostable dashboard for exploring NestJS runtime architecture, API routes, application health, and HTTP performance.
 
-## Current MVP
+## Features
 
-- Live overview of modules, providers, controllers, and graph edges
-- Module Explorer with direct navigation to focused dependency graphs
-- Interactive Dependency Graph (React Flow)
-- Provider Explorer
-- Routes Explorer powered by a NestJS Swagger / OpenAPI JSON document
-- Architecture Audit for circular dependencies, isolated providers, and highly connected modules
-- API Health & Performance with request volume, 5xx error rate, throughput, latency percentiles, and per-endpoint performance
-- Architecture Impact Analysis for incoming and outgoing graph reachability from a selected node
-- Architecture Intelligence overview with a transparent heuristic score and structural hotspots
-- Architecture Time Machine with persistent snapshots and structural diffs between captures
-- Architecture Report with Markdown and JSON exports of metrics, audit findings, and normalized graph structure
-- Search and filter routes by path, method, and tag
-- Inspect operation summaries, parameters, auth schemes, request content types, and response descriptions
+- Live overview of modules, providers, controllers, and dependency graph
+- Module and Provider Explorers
+- Routes Explorer powered by Swagger / OpenAPI
+- Architecture Audit and Impact Analysis
+- Architecture Intelligence and Architecture Time Machine
+- API Health & Performance (request volume, errors, throughput, latency percentiles)
+- Architecture reports with Markdown and JSON exports
 - Multiple configurable NestJS targets
 - Server-side collectors; credentials are never sent to the browser
 
-## Run locally
+## Requirements
+
+- Node.js 20 or newer
+- npm
+- A NestJS application integrated with the `nestlens-nestjs` SDK
+- Upstash Redis REST credentials for persistent architecture history and telemetry
+
+## Run the dashboard
+
+Clone this repository and install its dependencies:
 
 ```bash
+git clone https://github.com/silencebeat/nestjs-devtools-dashboard.git
+cd nestjs-devtools-dashboard
 npm install
 cp .env.example .env.local
+```
+
+Edit `.env.local`, then start the development server:
+
+```bash
 npm run dev
 ```
 
 Open http://localhost:3000.
 
-For production, set `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD`. Dashboard pages and API routes are protected with HTTP Basic Auth. Production startup returns 503 when these credentials are missing.
+For production, configure `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD`. Dashboard pages and browser-facing API routes are protected with HTTP Basic Auth. Production startup returns HTTP 503 when these credentials are missing.
 
-## Configure one target
+## Integrate your NestJS backend
 
-The Devtools graph endpoint and the application's HTTP/OpenAPI endpoint can be different ports. For GigFlex local, Devtools uses port 8000 while the NestJS HTTP server defaults to port 8080:
+**The dashboard alone does not instrument your application.** Install the NestLens SDK in every NestJS backend you want to monitor.
+
+From your NestJS backend repository:
+
+```bash
+npm install nestlens-nestjs
+```
+
+The SDK currently requires Node.js 20+, NestJS 12, and the Express adapter (Fastify is not supported by the current middleware).
+
+Register the module once in your root application module. For example, with `@nestjs/config`:
+
+```typescript
+import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { NestLensModule } from 'nestlens-nestjs';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+    NestLensModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        endpoint: config.getOrThrow<string>('NESTLENS_URL'),
+        token: config.getOrThrow<string>('NESTLENS_TOKEN'),
+        targetId: config.getOrThrow<string>('NESTLENS_TARGET_ID'),
+        metrics: true,
+        logs: true,
+        architecture: true,
+        swagger: true,
+      }),
+    }),
+  ],
+})
+export class AppModule {}
+```
+
+Add these variables to the NestJS backend's environment:
 
 ```env
-DEVTOOLS_TARGET_NAME=GigFlex Local
+NESTLENS_URL=http://localhost:3000
+NESTLENS_TOKEN=use-the-same-long-random-secret-as-the-dashboard
+NESTLENS_TARGET_ID=my-api
+```
+
+- `NESTLENS_URL` is the dashboard base URL, not an ingestion endpoint.
+- `NESTLENS_TOKEN` must match the dashboard's `NESTLENS_TOKEN`.
+- `NESTLENS_TARGET_ID` must match the target ID configured in the dashboard.
+- Keep the token on the server. Never expose it in frontend code.
+
+For a remote dashboard, use its HTTPS URL. If the backend and dashboard run in separate containers or hosts, use a hostname reachable from the backend instead of `localhost`.
+
+### Enable Swagger / OpenAPI
+
+If `swagger: true`, generate the Swagger document in your NestJS `main.ts` and register it with the SDK:
+
+```typescript
+import { NestFactory } from '@nestjs/core';
+import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import { NestLensOpenApiService } from 'nestlens-nestjs';
+import { AppModule } from './app.module';
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+
+  const swaggerConfig = new DocumentBuilder()
+    .setTitle('My API')
+    .setVersion('1.0')
+    .build();
+
+  const document = SwaggerModule.createDocument(app, swaggerConfig);
+  SwaggerModule.setup('api', app, document);
+  app.get(NestLensOpenApiService).setDocument(document);
+
+  await app.listen(process.env.PORT ?? 3000);
+}
+bootstrap();
+```
+
+The SDK serves the in-memory document at `GET /nestlens/openapi`, protected by the shared `NESTLENS_TOKEN`. The SDK does not install `@nestjs/swagger`; keep it as a dependency of your backend.
+
+### Enable architecture snapshots
+
+Install and configure NestJS Devtools separately in the backend, then keep its introspection port private. Set `architecture: true` in the SDK configuration. The SDK exposes an authenticated read-only proxy at `GET /nestlens/devtools/snapshot`; the dashboard can use this when the Devtools listener is not directly reachable.
+
+Do not expose the Devtools introspection port directly to the public internet.
+
+## Configure the dashboard target
+
+Set the dashboard environment variables in `.env.local`.
+
+For one local target:
+
+```env
+DEVTOOLS_TARGET_NAME=My API
 DEVTOOLS_TARGET_URL=http://127.0.0.1:8000
 DEVTOOLS_API_BASE_URL=http://127.0.0.1:8080
 DEVTOOLS_HEALTH_CHECK_PATH=/health
 DEVTOOLS_OPENAPI_URL=http://127.0.0.1:8080/nestlens/openapi
 
+DASHBOARD_USERNAME=admin
+DASHBOARD_PASSWORD=replace-with-a-long-random-password
+NESTLENS_TOKEN=use-the-same-long-random-secret-as-the-backend
+
+UPSTASH_REDIS_REST_URL=
+UPSTASH_REDIS_REST_TOKEN=
 ```
+
+The Devtools graph endpoint and NestJS HTTP endpoint may use different ports:
+
+- `DEVTOOLS_TARGET_URL` points to the NestJS Devtools graph listener.
+- `DEVTOOLS_API_BASE_URL` points to the NestJS application HTTP server.
+- `DEVTOOLS_OPENAPI_URL` points to the SDK's OpenAPI endpoint when Swagger integration is enabled.
+- `DEVTOOLS_SNAPSHOT_URL` is optional; use it when the SDK's authenticated snapshot proxy is reachable through a different URL.
+
+For the SDK OpenAPI and snapshot endpoints, the dashboard sends the shared `NESTLENS_TOKEN` as a Bearer token. The same token is used for metrics and log ingestion. Do not create separate SDK tokens.
 
 The graph collector requests:
 
-```
+```http
 GET {DEVTOOLS_TARGET_URL}/inspector/graph/snapshot
 ```
 
-The Routes Explorer requests the configured `DEVTOOLS_OPENAPI_URL`. If it is omitted, the collector falls back to `{DEVTOOLS_TARGET_URL}/api/docs-json`. For the NestLens SDK endpoint (`/nestlens/openapi`), the dashboard uses the shared `NESTLENS_TOKEN` configured in both the dashboard and NestJS application. The same token authenticates metrics ingestion, log ingestion, and the SDK's architecture snapshot proxy (`DEVTOOLS_SNAPSHOT_URL`). Keep it server-side; it is never sent to the browser.
+It sends `Origin: https://devtools.nestjs.com` for compatibility with the official integration and does not call `POST /inspector/graph/interact`.
 
-The graph collector sends `Origin: https://devtools.nestjs.com` because the official integration validates request origins. It never calls `POST /inspector/graph/interact`.
+### Multiple targets
 
-## Configure multiple targets
-
-Set `DEVTOOLS_TARGETS` as a JSON array in the dashboard server environment:
+Alternatively, configure multiple backends using `DEVTOOLS_TARGETS`:
 
 ```env
-DEVTOOLS_TARGETS=[{"id":"gigflex-local","name":"GigFlex Local","url":"http://127.0.0.1:8000","apiBaseUrl":"http://127.0.0.1:8080","healthCheckPath":"/health","openApiUrl":"http://127.0.0.1:8080/api/docs-json"},{"id":"gigflex-staging","name":"GigFlex Staging","url":"https://devtools-staging.example.com","openApiUrl":"https://api-staging.example.com/api/docs-json","apiKey":"YOUR_REVERSE_PROXY_BEARER_TOKEN"}]
+DEVTOOLS_TARGETS=[{"id":"my-api","name":"My API","url":"http://127.0.0.1:8000","apiBaseUrl":"http://127.0.0.1:8080","healthCheckPath":"/health","openApiUrl":"http://127.0.0.1:8080/nestlens/openapi"},{"id":"staging-api","name":"Staging API","url":"https://devtools-staging.example.com","apiBaseUrl":"https://api-staging.example.com","openApiUrl":"https://api-staging.example.com/nestlens/openapi"}]
 ```
 
-For the NestLens SDK OpenAPI endpoint, the dashboard uses the shared `NESTLENS_TOKEN` as a Bearer token. For a legacy Swagger endpoint protected with HTTP Basic Auth, add `swaggerUsername` and `swaggerPassword`. The general `apiKey` remains a fallback Bearer token for a reverse-proxy-protected legacy endpoint. All credentials stay server-side.
+Set each backend's `NESTLENS_TARGET_ID` to the matching target `id`. All targets that use the SDK must share the configured dashboard token. Legacy Swagger endpoints can use `swaggerUsername` and `swaggerPassword`; `apiKey` is available for a reverse-proxy-protected legacy endpoint. Credentials remain server-side.
 
-The sidebar project selector stores the selected target in an HTTP-only, SameSite cookie. Secrets are never returned to the browser.
+The sidebar target selector stores the selected target in an HTTP-only, SameSite cookie.
 
-## Architecture Time Machine
+## Architecture Time Machine and telemetry storage
 
-Architecture history uses Upstash Redis REST storage. Configure `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in the dashboard server environment (for example, Vercel Project Settings → Environment Variables). The dashboard captures a snapshot only when **Capture snapshot** is clicked; it does not automatically poll or write snapshots. The latest 50 snapshots are retained per target. API telemetry also uses this Upstash database and retains the latest 1,000 metric batches per target. The comparison matches nodes by graph node ID and relationships by source/target IDs. Renamed or regenerated IDs can therefore appear as a removal plus an addition. History is optional; without the two Upstash variables, the Time Machine page reports that storage is not configured. The history API is protected by the same dashboard authentication as the other pages.
+Architecture history and API telemetry use Upstash Redis REST. Create a Redis database at [Upstash](https://upstash.com/) and set both `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in the dashboard environment.
 
-## Architecture Report
-
-Open **Architecture Report** from the sidebar to generate a fresh read-only report for the selected target. Export Markdown for human-readable sharing or JSON for downstream processing. Exports contain graph node IDs, labels, kinds, and relationships plus audit findings; raw provider metadata and credentials are excluded.
-
-## Public endpoint deployment
-
-- Use HTTPS for remote targets.
-- Put Devtools behind a reverse proxy, VPN, or private network.
-- Require authentication at the proxy. The NestJS Devtools integration does not provide API-key authentication for the snapshot endpoint itself.
-- Do not expose the Devtools port directly to the public internet.
-- Protect the dashboard itself with `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD`.
-- Browser CORS is not required because collectors run server-side.
-- Arbitrary browser-provided target URLs are not accepted.
-
-Routes Explorer reads the generated OpenAPI document and can execute selected API operations directly from the browser. Global auth headers are held in page memory only, and mutating methods require confirmation. Cross-origin targets must allow the dashboard origin through CORS. Swagger must be enabled on the NestJS HTTP application. Remote HTTP URLs are rejected; plain HTTP is allowed only for loopback development targets.
-
-## Limitations
-
-The dashboard does not provide CPU/memory metrics, distributed tracing, user management, or persistent storage for all dashboard data. Active application health checks call the configured healthCheckPath (default /health) every 60 seconds while the API Health page is open. Recent-check history is kept in browser memory and resets when the page closes; continuous monitoring while the dashboard is closed requires a scheduled worker or external uptime monitor. The health endpoint must be implemented by the NestJS application and return a 2xx status when healthy. Impact Analysis follows the edge direction serialized in the graph and should be treated as a structural exploration aid, not proof of runtime execution or business impact.
-
+- Architecture snapshots are captured only when **Capture snapshot** is clicked.
+- The latest 50 architecture snapshots are retained per target.
+- The latest 1,000 telemetry batches are retained per target.
+- Without Upstash configuration, the dashboard can run, but persistent history is unavailable and telemetry ingestion returns HTTP 503.
 
 ## API Health & Performance
 
-The API Health page combines active application health probes with request instrumentation inside the NestJS application. The active probe calls the configured API base URL and healthCheckPath (default /health) server-side every 60 seconds while the page is open. It does not infer production traffic from Swagger. Configure the shared `NESTLENS_TOKEN` in the dashboard environment and set the same secret in the NestJS application. The token-authenticated ingestion routes are `POST /api/metrics/ingest` and `POST /api/logs/ingest`; both are excluded from dashboard Basic Auth because the NestLens agent authenticates with its own Bearer token. The read endpoint remains protected by dashboard Basic Auth.
+The SDK collects aggregated request metrics and forwards NestJS logger events in batches. Metrics include HTTP method, normalized route, request count, HTTP 5xx count, aggregate duration, and up to 200 latency samples per endpoint per batch.
 
-Configure the dashboard environment:
+The SDK does not intentionally collect request/response bodies, query strings, headers, cookies, or user identifiers. Logs include message, timestamp, severity, context, and optional stack trace. Redaction is best-effort; do not log credentials, tokens, personal information, or request/response payloads.
 
-```env
-NESTLENS_TOKEN=use-a-long-random-secret
-UPSTASH_REDIS_REST_URL=https://...
-UPSTASH_REDIS_REST_TOKEN=...
-```
+The dashboard ingests metrics and logs at:
 
-Copy `integrations/nestjs/nestlens-metrics.middleware.ts` into your NestJS application (or adapt it to your shared integration package). Install `@nestjs/common` and `express` types as usual. Register the middleware in an application module:
+- `POST /api/metrics/ingest`
+- `POST /api/logs/ingest`
 
-```ts
-import { MiddlewareConsumer, Module, NestModule } from "@nestjs/common";
-import { NestLensMetricsMiddleware } from "./nestlens-metrics.middleware";
+The SDK authenticates these requests using the shared `NESTLENS_TOKEN`. The dashboard refreshes passive metrics every 15 seconds. Active health probes call the configured health path (default `/health`) every 60 seconds while the API Health page is open. The health endpoint must be implemented by the backend and return a 2xx status when healthy. Health-check history is session-only.
 
-@Module({
-  providers: [NestLensMetricsMiddleware]
-})
-export class AppModule implements NestModule {
-  configure(consumer: MiddlewareConsumer) {
-    consumer.apply(NestLensMetricsMiddleware).forRoutes("*");
-  }
-}
-```
+## Security recommendations
 
-Set these environment variables in the NestJS application:
+- Use HTTPS for remote dashboard and backend connections.
+- Keep `NESTLENS_TOKEN`, dashboard credentials, and Redis credentials server-side.
+- Put Devtools behind a reverse proxy, VPN, or private network.
+- Do not expose the Devtools introspection port directly to the public internet.
+- Protect the dashboard with `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD`.
+- Browser CORS is not required for server-side dashboard collectors. Routes Explorer execution from the browser does require the backend to allow the dashboard origin.
+- Arbitrary browser-provided target URLs are not accepted.
 
-```env
-NESTLENS_METRICS_URL=https://YOUR-DASHBOARD-DOMAIN/api/metrics/ingest
-NESTLENS_TOKEN=the-same-secret-as-the-dashboard
-NESTLENS_TARGET_ID=default
-```
+## Limitations
 
-For multiple targets, set `NESTLENS_TARGET_ID` to the matching `id` in `DEVTOOLS_TARGETS`. The middleware batches every 10 seconds, captures normalized route + method, request count, HTTP 5xx count, total duration, and up to 200 latency samples per route per batch. It does not record request bodies, query strings, headers, user identifiers, or response payloads. Failed telemetry delivery is logged and dropped; application requests are never blocked waiting for the dashboard. The dashboard refreshes passive metrics every 15 seconds and shows P50/P95/P99 from retained latency samples, weighted average latency, error rate, and window-average throughput. Health probes run every 60 seconds while the page is open. The health endpoint must be implemented by the application and return 2xx when healthy; configure DEVTOOLS_HEALTH_CHECK_PATH or per-target healthCheckPath if it is not /health. Health probe history is currently session-only, not persisted to Upstash.
+The dashboard does not currently provide CPU/memory metrics, distributed tracing, user management, or continuous health monitoring while the dashboard is closed. Continuous uptime monitoring requires an external uptime monitor or scheduled worker. Impact Analysis follows the edge direction serialized in the graph and should be treated as a structural exploration aid, not proof of runtime execution or business impact.
 
-The MVP retains the latest 1,000 batches per target in Upstash. If Upstash is not configured, the dashboard can still load but ingestion returns HTTP 503. The integration example is framework middleware; review its route matching and excluded paths for your application before enabling it in production.
+## License
+
+See [LICENSE](./LICENSE) for license terms.
