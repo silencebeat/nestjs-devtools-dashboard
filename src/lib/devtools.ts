@@ -427,7 +427,7 @@ export async function fetchDevtoolsRoutes(targetId?: string) {
 
   // The Devtools listener and the application API may use different ports.
   // Keep the browser execution base explicitly configurable and trusted via env.
-  const apiBaseUrl = process.env.DEVTOOLS_API_BASE_URL || target.url;
+  const apiBaseUrl = target.apiBaseUrl || process.env.DEVTOOLS_API_BASE_URL || target.url;
   validateTargetUrl(apiBaseUrl);
   const configuredApiUrl = new URL(apiBaseUrl);
   const serverEntries = Array.isArray(root.servers) ? root.servers : [];
