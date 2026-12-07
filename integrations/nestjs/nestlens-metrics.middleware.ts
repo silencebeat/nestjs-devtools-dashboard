@@ -14,7 +14,7 @@ type Bucket = {
 export class NestLensMetricsMiddleware implements NestMiddleware {
   private readonly buckets = new Map<string, Bucket>();
   private readonly endpoint = process.env.NESTLENS_METRICS_URL;
-  private readonly token = process.env.NESTLENS_METRICS_TOKEN;
+  private readonly token = process.env.NESTLENS_TOKEN;
   private readonly targetId = process.env.NESTLENS_TARGET_ID || "default";
   private readonly timer: ReturnType<typeof setInterval>;
 
