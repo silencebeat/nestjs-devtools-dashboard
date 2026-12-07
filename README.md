@@ -2,6 +2,10 @@
 
 A self-hostable dashboard for exploring NestJS runtime architecture, API routes, application health, and HTTP performance.
 
+## Preview
+
+![NestLens Dashboard Overview](docs/images/nestlens-overview.gif)
+
 ## Features
 
 - Live overview of modules, providers, controllers, and dependency graph
