@@ -12,7 +12,6 @@ export type DevtoolsTarget = {
   apiBaseUrl?: string;
   healthCheckPath?: string;
   snapshotUrl?: string;
-  snapshotToken?: string;
 };
 
 export type NormalizedNode = {
@@ -83,7 +82,7 @@ function parseTargets(): DevtoolsTarget[] {
           typeof target.url !== "string" || !target.url.trim()) {
         throw new Error(`Invalid DEVTOOLS_TARGETS entry at index ${index}: id, name, and url are required`);
       }
-      for (const key of ["apiKey", "openApiUrl", "swaggerUsername", "swaggerPassword", "apiBaseUrl", "healthCheckPath", "snapshotUrl", "snapshotToken"] as const) {
+      for (const key of ["apiKey", "openApiUrl", "swaggerUsername", "swaggerPassword", "apiBaseUrl", "healthCheckPath", "snapshotUrl"] as const) {
         if (target[key] !== undefined && typeof target[key] !== "string") {
           throw new Error(`Invalid ${key} for DEVTOOLS_TARGETS entry at index ${index}`);
         }
@@ -107,7 +106,6 @@ function parseTargets(): DevtoolsTarget[] {
         apiBaseUrl: target.apiBaseUrl,
         healthCheckPath: target.healthCheckPath || "/health",
         snapshotUrl: target.snapshotUrl,
-        snapshotToken: target.snapshotToken,
         swaggerUsername: target.swaggerUsername,
         swaggerPassword: target.swaggerPassword
       };
@@ -141,7 +139,6 @@ function parseTargets(): DevtoolsTarget[] {
     apiBaseUrl: process.env.DEVTOOLS_API_BASE_URL,
     healthCheckPath: process.env.DEVTOOLS_HEALTH_CHECK_PATH || "/health",
     snapshotUrl: process.env.DEVTOOLS_SNAPSHOT_URL,
-    snapshotToken: process.env.DEVTOOLS_SNAPSHOT_TOKEN,
     swaggerUsername: process.env.DEVTOOLS_SWAGGER_USERNAME,
     swaggerPassword: process.env.DEVTOOLS_SWAGGER_PASSWORD
   }];
@@ -231,13 +228,13 @@ export async function fetchDevtoolsSnapshot(targetId?: string) {
   // When configured, use the authenticated application-side proxy (e.g. Cloud Run :8080)
   // instead of reaching the Devtools introspection listener directly.
   const snapshotUrl = target.snapshotUrl || process.env.DEVTOOLS_SNAPSHOT_URL;
-  const snapshotToken = target.snapshotToken || process.env.DEVTOOLS_SNAPSHOT_TOKEN;
   const endpoint = snapshotUrl || `${target.url}/inspector/graph/snapshot`;
   const headers: Record<string, string> = { Accept: "application/json" };
 
   if (snapshotUrl) {
-    if (!snapshotToken) throw new Error("DEVTOOLS_SNAPSHOT_TOKEN is required when DEVTOOLS_SNAPSHOT_URL is configured.");
-    headers.Authorization = `Bearer ${snapshotToken}`;
+    const token = process.env.NESTLENS_TOKEN;
+    if (!token) throw new Error("NESTLENS_TOKEN is required when DEVTOOLS_SNAPSHOT_URL is configured.");
+    headers.Authorization = `Bearer ${token}`;
   } else {
     // The integration validates Origin even for server-to-server requests.
     headers.Origin = "https://devtools.nestjs.com";
@@ -350,12 +347,17 @@ export async function fetchDevtoolsRoutes(targetId?: string) {
   if (!target) throw new Error("No Devtools target configured. Set DEVTOOLS_TARGET_URL or DEVTOOLS_TARGETS.");
 
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (target.swaggerUsername && target.swaggerPassword) {
+  const openApiUrl = target.openApiUrl || `${target.url}/api/docs-json`;
+  const isNestLensSdkOpenApi = new URL(openApiUrl).pathname.replace(/\/+$/, "").endsWith("/nestlens/openapi");
+  if (isNestLensSdkOpenApi) {
+    const token = process.env.NESTLENS_TOKEN;
+    if (!token) throw new Error("NESTLENS_TOKEN is required for the NestLens SDK OpenAPI endpoint.");
+    headers.Authorization = `Bearer ${token}`;
+  } else if (target.swaggerUsername && target.swaggerPassword) {
     headers.Authorization = `Basic ${Buffer.from(`${target.swaggerUsername}:${target.swaggerPassword}`).toString("base64")}`;
   } else if (target.apiKey) {
     headers.Authorization = `Bearer ${target.apiKey}`;
   }
-  const openApiUrl = target.openApiUrl || `${target.url}/api/docs-json`;
   const response = await fetch(openApiUrl, {
     method: "GET",
     headers,
@@ -364,7 +366,7 @@ export async function fetchDevtoolsRoutes(targetId?: string) {
     signal: AbortSignal.timeout(7000)
   });
   if (response.status >= 300 && response.status < 400) throw new Error("Swagger endpoint redirected the request; redirects are disabled for security.");
-  if (response.status === 401 || response.status === 403) throw new Error("Swagger JSON endpoint requires authentication. Configure swaggerUsername and swaggerPassword for this target.");
+  if (response.status === 401 || response.status === 403) throw new Error("OpenAPI endpoint requires authentication. Configure NESTLENS_TOKEN for the NestLens SDK endpoint, or swaggerUsername and swaggerPassword (Basic Auth) for legacy Swagger.");
   if (response.status === 404) throw new Error("Swagger JSON endpoint not found at /api/docs-json. Enable Swagger in the NestJS application.");
   if (!response.ok) throw new Error(`Swagger endpoint returned HTTP ${response.status}`);
 
@@ -422,7 +424,7 @@ export async function fetchDevtoolsRoutes(targetId?: string) {
 
   // The Devtools listener and the application API may use different ports.
   // Keep the browser execution base explicitly configurable and trusted via env.
-  const apiBaseUrl = process.env.DEVTOOLS_API_BASE_URL || target.url;
+  const apiBaseUrl = target.apiBaseUrl || process.env.DEVTOOLS_API_BASE_URL || target.url;
   validateTargetUrl(apiBaseUrl);
   const configuredApiUrl = new URL(apiBaseUrl);
   const serverEntries = Array.isArray(root.servers) ? root.servers : [];

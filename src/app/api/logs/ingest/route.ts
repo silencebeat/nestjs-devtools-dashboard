@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 function authorized(request: NextRequest) {
-  const expected = process.env.NESTLENS_LOGS_TOKEN || process.env.NESTLENS_METRICS_TOKEN;
+  const expected = process.env.NESTLENS_TOKEN;
   const value = request.headers.get("authorization") || "";
   const supplied = value.toLowerCase().startsWith("bearer ") ? value.slice(7).trim() : "";
   if (!expected || !supplied) return false;

@@ -41,7 +41,8 @@ DEVTOOLS_TARGET_NAME=GigFlex Local
 DEVTOOLS_TARGET_URL=http://127.0.0.1:8000
 DEVTOOLS_API_BASE_URL=http://127.0.0.1:8080
 DEVTOOLS_HEALTH_CHECK_PATH=/health
-DEVTOOLS_OPENAPI_URL=http://127.0.0.1:8080/api/docs-json
+DEVTOOLS_OPENAPI_URL=http://127.0.0.1:8080/nestlens/openapi
+
 ```
 
 The graph collector requests:
@@ -50,7 +51,7 @@ The graph collector requests:
 GET {DEVTOOLS_TARGET_URL}/inspector/graph/snapshot
 ```
 
-The Routes Explorer requests the configured `DEVTOOLS_OPENAPI_URL`. If it is omitted, the collector falls back to `{DEVTOOLS_TARGET_URL}/api/docs-json`.
+The Routes Explorer requests the configured `DEVTOOLS_OPENAPI_URL`. If it is omitted, the collector falls back to `{DEVTOOLS_TARGET_URL}/api/docs-json`. For the NestLens SDK endpoint (`/nestlens/openapi`), the dashboard uses the shared `NESTLENS_TOKEN` configured in both the dashboard and NestJS application. The same token authenticates metrics ingestion, log ingestion, and the SDK's architecture snapshot proxy (`DEVTOOLS_SNAPSHOT_URL`). Keep it server-side; it is never sent to the browser.
 
 The graph collector sends `Origin: https://devtools.nestjs.com` because the official integration validates request origins. It never calls `POST /inspector/graph/interact`.
 
@@ -62,7 +63,7 @@ Set `DEVTOOLS_TARGETS` as a JSON array in the dashboard server environment:
 DEVTOOLS_TARGETS=[{"id":"gigflex-local","name":"GigFlex Local","url":"http://127.0.0.1:8000","apiBaseUrl":"http://127.0.0.1:8080","healthCheckPath":"/health","openApiUrl":"http://127.0.0.1:8080/api/docs-json"},{"id":"gigflex-staging","name":"GigFlex Staging","url":"https://devtools-staging.example.com","openApiUrl":"https://api-staging.example.com/api/docs-json","apiKey":"YOUR_REVERSE_PROXY_BEARER_TOKEN"}]
 ```
 
-For a Swagger endpoint protected with HTTP Basic Auth, add `swaggerUsername` and `swaggerPassword` to that target entry. These credentials stay server-side. The `apiKey` Bearer token is also sent to the OpenAPI endpoint when Basic Auth is not configured.
+For the NestLens SDK OpenAPI endpoint, the dashboard uses the shared `NESTLENS_TOKEN` as a Bearer token. For a legacy Swagger endpoint protected with HTTP Basic Auth, add `swaggerUsername` and `swaggerPassword`. The general `apiKey` remains a fallback Bearer token for a reverse-proxy-protected legacy endpoint. All credentials stay server-side.
 
 The sidebar project selector stores the selected target in an HTTP-only, SameSite cookie. Secrets are never returned to the browser.
 
@@ -93,12 +94,12 @@ The dashboard does not provide CPU/memory metrics, distributed tracing, user man
 
 ## API Health & Performance
 
-The API Health page combines active application health probes with request instrumentation inside the NestJS application. The active probe calls the configured API base URL and healthCheckPath (default /health) server-side every 60 seconds while the page is open. It does not infer production traffic from Swagger. Configure `NESTLENS_METRICS_TOKEN` in the dashboard environment and set the same secret in the NestJS application. The token-authenticated ingestion route is `POST /api/metrics/ingest`; it is excluded from dashboard Basic Auth because the agent authenticates with its own Bearer token. The read endpoint remains protected by dashboard Basic Auth.
+The API Health page combines active application health probes with request instrumentation inside the NestJS application. The active probe calls the configured API base URL and healthCheckPath (default /health) server-side every 60 seconds while the page is open. It does not infer production traffic from Swagger. Configure the shared `NESTLENS_TOKEN` in the dashboard environment and set the same secret in the NestJS application. The token-authenticated ingestion routes are `POST /api/metrics/ingest` and `POST /api/logs/ingest`; both are excluded from dashboard Basic Auth because the NestLens agent authenticates with its own Bearer token. The read endpoint remains protected by dashboard Basic Auth.
 
 Configure the dashboard environment:
 
 ```env
-NESTLENS_METRICS_TOKEN=use-a-long-random-secret
+NESTLENS_TOKEN=use-a-long-random-secret
 UPSTASH_REDIS_REST_URL=https://...
 UPSTASH_REDIS_REST_TOKEN=...
 ```
@@ -123,7 +124,7 @@ Set these environment variables in the NestJS application:
 
 ```env
 NESTLENS_METRICS_URL=https://YOUR-DASHBOARD-DOMAIN/api/metrics/ingest
-NESTLENS_METRICS_TOKEN=the-same-secret-as-the-dashboard
+NESTLENS_TOKEN=the-same-secret-as-the-dashboard
 NESTLENS_TARGET_ID=default
 ```
 
