@@ -41,7 +41,8 @@ DEVTOOLS_TARGET_NAME=GigFlex Local
 DEVTOOLS_TARGET_URL=http://127.0.0.1:8000
 DEVTOOLS_API_BASE_URL=http://127.0.0.1:8080
 DEVTOOLS_HEALTH_CHECK_PATH=/health
-DEVTOOLS_OPENAPI_URL=http://127.0.0.1:8080/api/docs-json
+DEVTOOLS_OPENAPI_URL=http://127.0.0.1:8080/nestlens/openapi
+DEVTOOLS_OPENAPI_TOKEN=YOUR_NESTLENS_SWAGGER_TOKEN
 ```
 
 The graph collector requests:
@@ -50,7 +51,7 @@ The graph collector requests:
 GET {DEVTOOLS_TARGET_URL}/inspector/graph/snapshot
 ```
 
-The Routes Explorer requests the configured `DEVTOOLS_OPENAPI_URL`. If it is omitted, the collector falls back to `{DEVTOOLS_TARGET_URL}/api/docs-json`.
+The Routes Explorer requests the configured `DEVTOOLS_OPENAPI_URL`. If it is omitted, the collector falls back to `{DEVTOOLS_TARGET_URL}/api/docs-json`. For the NestLens SDK endpoint (`/nestlens/openapi`), configure `DEVTOOLS_OPENAPI_TOKEN` with the same value as `NESTLENS_SWAGGER_TOKEN` in the NestJS application. The dashboard sends it as `Authorization: Bearer <token>`. If the dedicated SDK token is unset, the SDK accepts its configured `NESTLENS_TOKEN`. Keep this token server-side; it is never sent to the browser.
 
 The graph collector sends `Origin: https://devtools.nestjs.com` because the official integration validates request origins. It never calls `POST /inspector/graph/interact`.
 
@@ -62,7 +63,7 @@ Set `DEVTOOLS_TARGETS` as a JSON array in the dashboard server environment:
 DEVTOOLS_TARGETS=[{"id":"gigflex-local","name":"GigFlex Local","url":"http://127.0.0.1:8000","apiBaseUrl":"http://127.0.0.1:8080","healthCheckPath":"/health","openApiUrl":"http://127.0.0.1:8080/api/docs-json"},{"id":"gigflex-staging","name":"GigFlex Staging","url":"https://devtools-staging.example.com","openApiUrl":"https://api-staging.example.com/api/docs-json","apiKey":"YOUR_REVERSE_PROXY_BEARER_TOKEN"}]
 ```
 
-For a Swagger endpoint protected with HTTP Basic Auth, add `swaggerUsername` and `swaggerPassword` to that target entry. These credentials stay server-side. The `apiKey` Bearer token is also sent to the OpenAPI endpoint when Basic Auth is not configured.
+For the NestLens SDK OpenAPI endpoint, set `openApiToken` on the target entry; it is sent as a Bearer token and takes precedence over Basic Auth and `apiKey`. For a legacy Swagger endpoint protected with HTTP Basic Auth, add `swaggerUsername` and `swaggerPassword`. The general `apiKey` remains a fallback Bearer token when neither `openApiToken` nor Basic Auth is configured. All credentials stay server-side.
 
 The sidebar project selector stores the selected target in an HTTP-only, SameSite cookie. Secrets are never returned to the browser.
 
